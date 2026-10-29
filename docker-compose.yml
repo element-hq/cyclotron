@@ -31,6 +31,8 @@ services:
   tap:
     build: .
     environment: { ARCH: "${ARCH}" }
+    # clients built by ./build-clients.sh; tap and web/dist mounted so edits need no image rebuild
+    volumes: ["./clients:/app/clients:ro", "./tap:/app/tap:ro", "./web/dist:/app/web/dist:ro"]
     ports:
       - "8580:8080"   # playground + event stream
       - "8581:8081"   # client API of synapse1 (hs1)

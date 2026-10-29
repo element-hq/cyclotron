@@ -18,8 +18,14 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname));
 const WEB = process.env.WEB_DIR ?? path.join(ROOT, "..", "web", "dist");
 const CLIENTS = process.env.CLIENTS_DIR ?? path.join(ROOT, "..", "clients");
 const SERVERS = [1, 2, 3];
-const upstream = (n) => ({ host: process.env[`HS${n}`] ?? `hs${n}`, port: 8008 });
+// Lepton: Synapse's MSC4242 branch does not federate state-DAG rooms yet
+// (/invite, /send_join and friends refuse them), so all three users live on
+// synapse1 and the other two servers idle.
+const SINGLE = ARCH === "lepton";
+const hsOf = (n) => (SINGLE ? 1 : n);
+const upstream = (n) => ({ host: process.env[`HS${hsOf(n)}`] ?? `hs${hsOf(n)}`, port: 8008 });
 const USERS = { 1: "alice", 2: "bob", 3: "charlie" };
+const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })) };
 
 // ---- event stream --------------------------------------------------------
 let seq = 0;
@@ -49,6 +55,7 @@ function describeReq(method, url, body) {
   const p = url.pathname;
   const q = url.searchParams;
   let m;
+  if (method === "OPTIONS") return { label: "CORS preflight", quiet: true };
   if ((m = p.match(/\/sendToDevice\/([^/]+)\//))) {
     const msgs = body?.messages ?? {};
     const users = Object.keys(msgs);
@@ -77,7 +84,7 @@ function describeReq(method, url, body) {
   if (p.includes("/fermion.v1/rooms/") && p.endsWith("/commits")) return { label: `arbiter: report commit ${body?.commit ?? ""} on ${body?.parent ?? ""}`, arbiter: true };
   if (p.includes("/fermion.v1/rooms/") && p.endsWith("/rulings")) return { label: `arbiter: rulings since ${q.get("since") ?? body?.since ?? 0}`, arbiter: true };
   if (p.includes("/_synapse/admin/")) return { label: `admin ${p.split("/").slice(-1)[0]}`, quiet: true };
-  if (p.includes("/versions") || p.includes("/capabilities") || p.includes("/.well-known") || p.includes("/pushrules") || p.includes("/account/whoami") || p.includes("/filter") || p.includes("/profile") || p.includes("/thumbnail") || p.includes("/presence"))
+  if (p.includes("/versions") || p.includes("/capabilities") || p.includes("/.well-known") || p.includes("/pushrules") || p.includes("/account/whoami") || p.includes("/account_data/") || p.includes("/filter") || p.includes("/profile") || p.includes("/thumbnail") || p.includes("/presence"))
     return { label: `${method} ${p.split("/_matrix/client/")[1] ?? p}`, quiet: true };
   return { label: `${method} ${(p.split("/_matrix/client/")[1] ?? p).replace(/^(v3|r0|unstable)\//, "")}` };
 }
@@ -192,7 +199,7 @@ async function proxy(req, res, { from, to, hs, federation }) {
 }
 
 for (const n of SERVERS) {
-  http.createServer((req, res) => proxy(req, res, { from: USERS[n], to: `synapse${n}`, hs: upstream(n) }))
+  http.createServer((req, res) => proxy(req, res, { from: USERS[n], to: `synapse${hsOf(n)}`, hs: upstream(n) }))
     .listen(8080 + n, () => console.log(`client API synapse${n} on :${8080 + n}`));
 }
 
@@ -222,7 +229,7 @@ http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
-    res.write(`data: ${JSON.stringify({ kind: "hello", arch: ARCH, users: USERS })}\n\n`);
+    res.write(`data: ${JSON.stringify({ kind: "hello", ...INFO })}\n\n`);
     const since = Number(req.headers["last-event-id"] ?? 0);
     for (const ev of buffer) if (ev.id > since) res.write(`id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`);
     subscribers.add(res);
@@ -230,7 +237,7 @@ http.createServer((req, res) => {
     return;
   }
   if (url.pathname === "/reset" && req.method === "POST") { buffer.length = 0; seq = 0; res.writeHead(204); return res.end(); }
-  if (url.pathname === "/info") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ arch: ARCH, users: USERS })); }
+  if (url.pathname === "/info") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(INFO)); }
   let file = url.pathname === "/" ? "/index.html" : url.pathname;
   file = file.startsWith("/clients/") ? path.join(CLIENTS, file.slice("/clients/".length)) : path.join(WEB, file);
   serveFile(res, path.normalize(file));
@@ -246,7 +253,7 @@ async function register(n, name) {
       const { nonce } = await nonceRes.json();
       const mac = createHmac("sha1", "cyclotron").update(`${nonce}\0${name}\0secret\0notadmin`).digest("hex");
       const r = await fetch(`${base}/_synapse/admin/v1/register`, { method: "POST", body: JSON.stringify({ nonce, username: name, password: "secret", mac }) });
-      if (r.ok || r.status === 400) { console.log(`@${name}:synapse${n} ${r.ok ? "registered" : "exists"}`); return; }
+      if (r.ok || r.status === 400) { console.log(`@${name}:synapse${hsOf(n)} ${r.ok ? "registered" : "exists"}`); return; }
       throw new Error(`${r.status} ${await r.text()}`);
     } catch (e) {
       if (i % 10 === 0) console.log(`waiting for synapse${n}: ${e.message}`);

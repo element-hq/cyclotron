@@ -34,7 +34,15 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
                     </g>
                 ))}
             </svg>
-            <div className="seqscroll" ref={scroller} onScroll={(e) => { const el = e.currentTarget; setFollow(el.scrollTop + el.clientHeight >= el.scrollHeight - 4); }}>
+            <div
+                className="seqscroll"
+                ref={scroller}
+                // Follow the tail until the user scrolls up; resume once they
+                // reach the bottom again. (A programmatic scroll can land short
+                // of a bottom that grew meanwhile, so only user input unfollows.)
+                onWheel={(e) => { if (e.deltaY < 0) setFollow(false); }}
+                onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) setFollow(true); }}
+            >
                 <svg width={width} height={Math.max(height, 40)}>
                     {lanes.map((l) => <line key={l} x1={x(l)} x2={x(l)} y1={0} y2={height} className="lifeline" />)}
                     {rows.map((e, i) => {

@@ -6,11 +6,9 @@ import { ServerViz } from "./ServerViz";
 import { STORIES } from "./stories";
 import type { Arch, ClientReport, TapEvent } from "./types";
 
-const USERS = [
-    { user: "alice", server: "synapse1", port: 8581 },
-    { user: "bob", server: "synapse2", port: 8582 },
-    { user: "charlie", server: "synapse3", port: 8583 },
-];
+type User = { user: string; server: string; port: number };
+/** Host-side ports of the tap's client listeners (compose publishes 808n as 858n). */
+const HOST_PORT = (port: number) => port + 500;
 const ARCHES: Arch[] = ["photon", "boson", "lepton"];
 
 type VizMode = "dag" | "mls" | "server";
@@ -18,6 +16,7 @@ type VizMode = "dag" | "mls" | "server";
 export function App() {
     const [arch, setArch] = useState<Arch>((localStorage.getItem("arch") as Arch) || "boson");
     const [fleetArch, setFleetArch] = useState<string>();
+    const [users, setUsers] = useState<User[]>([]);
     const [events, setEvents] = useState<TapEvent[]>([]);
     const [reports, setReports] = useState<Record<string, ClientReport>>({});
     const [modes, setModes] = useState<Record<string, VizMode>>({});
@@ -31,8 +30,12 @@ export function App() {
     useEffect(() => {
         const es = new EventSource("/events");
         es.onmessage = (m) => {
-            const ev = JSON.parse(m.data) as TapEvent & { arch?: string };
-            if (ev.kind === "hello") return setFleetArch(ev.arch);
+            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[] };
+            if (ev.kind === "hello") {
+                setFleetArch(ev.arch);
+                setUsers(ev.users ?? []);
+                return;
+            }
             setEvents((prev) => (prev.length > 3000 ? [...prev.slice(-2000), ev] : [...prev, ev]));
         };
         return () => es.close();
@@ -50,6 +53,13 @@ export function App() {
     }, []);
 
     const story = STORIES[arch];
+    // Lifelines: each client next to its server; servers between the clients.
+    const lanes: string[] = [];
+    for (const u of users) {
+        lanes.push(u.user);
+        if (!lanes.includes(u.server)) lanes.splice(lanes.length - 1, 0, u.server);
+    }
+    if (users[0]) lanes.splice(lanes.indexOf(users[0].server), 1), lanes.splice(1, 0, users[0].server);
     const fleetMismatch = fleetArch && fleetArch !== arch;
     const reset = async () => {
         await fetch("/reset", { method: "POST" });
@@ -80,23 +90,23 @@ export function App() {
                     </section>
                 )}
                 <div className="seq">
-                    <SeqDiagram events={events} showQuiet={showQuiet} lanes={["alice", "synapse1", "synapse2", "bob", "synapse3", "charlie"]} />
+                    <SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} />
                 </div>
             </header>
             <div className="body">
                 <div className="clients">
-                    {USERS.map((u) => (
+                    {users.map((u) => (
                         <section className="pane client" key={u.user}>
                             <iframe
                                 ref={(el) => { frames.current[u.user] = el; }}
                                 title={u.user}
-                                src={`/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${u.port}&user=${u.user}&server=${u.server}&peers=${USERS.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
+                                src={`/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&server=${u.server}&peers=${users.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
                             />
                         </section>
                     ))}
                 </div>
                 <div className="vizes">
-                    {USERS.map((u) => {
+                    {users.map((u) => {
                         const mode = modes[u.user] ?? "dag";
                         const r = reports[u.user];
                         return (
