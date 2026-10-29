@@ -13,7 +13,7 @@ export function ServerViz({ server, events, arch }: { server: string; events: Ta
     const counts = useMemo(() => {
         const c: Record<string, number> = {};
         for (const e of mine) {
-            if (e.kind !== "req") continue;
+            if (e.kind !== "req" || e.quiet) continue;
             const k = e.label.split(":")[0].split(" ").slice(0, 2).join(" ");
             c[k] = (c[k] ?? 0) + 1;
         }
