@@ -29,7 +29,7 @@ export const Arrowheads = () => (
     </defs>
 );
 
-/** Lay a room DAG out by depth (longest path from the create event) and draw it. */
+/** Lay a room DAG out by depth (longest path from the create event over prev and prev_state edges) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
     // Hovering previews a node in the pane; clicking pins it until clicked again.
     const [pinnedId, setPinnedId] = useState<string>();
@@ -43,7 +43,10 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             const e = byId.get(id);
             if (!e || seen.has(id)) return 0;
             seen.add(id);
-            const v = prev(e).length ? 1 + Math.max(...prev(e).map((p) => d(p, seen))) : 0;
+            // Below every parent we hold, state parents included: an event
+            // whose prev_events predate the invite would otherwise float up.
+            const parents = [...prev(e), ...prevState(e)].filter((p) => byId.has(p));
+            const v = parents.length ? 1 + Math.max(...parents.map((p) => d(p, seen))) : 0;
             depth.set(id, v);
             return v;
         };
