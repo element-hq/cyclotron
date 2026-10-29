@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Build the per-world client bundles into clients/<arch>/: rebuild aurora's
 # wasm SDK bindings with that world's cargo features, then vite-build its
-# cyclotron page. Needs the aurora checkouts (boson branch for photon and
-# boson, lepton branch for lepton) with their SDK worktrees in place.
+# cyclotron page. Needs the aurora checkouts with their SDK worktrees in
+# place: photon and boson both come from the fermion checkout (aurora's
+# boson branch; its SDK carries photon, and boson is photon plus the
+# experimental-fermion feature, so the same aurora script builds either),
+# lepton from the lepton checkout.
+#
+# Only needed to run the tap from docker-compose.dev.yml, which mounts
+# clients/; the published ghcr.io/element-hq/cyclotron image has them baked in.
 #
 #   ./build-clients.sh boson            # one world
 #   ./build-clients.sh photon boson lepton
@@ -10,13 +16,13 @@
 set -euo pipefail
 OUT="$(cd "$(dirname "$0")" && pwd)/clients"
 # An aurora worktree of its own: the shared boson checkout gets rebuilt by the smoke rig.
-BOSON_AURORA="${BOSON_AURORA:-$HOME/workspace-fermion/aurora-cyclotron}"
+FERMION_AURORA="${FERMION_AURORA:-$HOME/workspace-fermion/aurora-cyclotron}"
 LEPTON_AURORA="${LEPTON_AURORA:-$HOME/workspace-lepton/aurora-priv}"
 
 for arch in "$@"; do
   case "$arch" in
-    photon) dir=$BOSON_AURORA; feats='["js", "indexeddb", "experimental-photon"]'; script=./build-wasm-bindings-photon.sh ;;
-    boson)  dir=$BOSON_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion"]'; script=./build-wasm-bindings-photon.sh ;;
+    photon) dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon"]'; script=./build-wasm-bindings-photon.sh ;;
+    boson)  dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion"]'; script=./build-wasm-bindings-photon.sh ;;
     lepton) dir=$LEPTON_AURORA; feats='["js", "indexeddb", "experimental-lepton"]'; script=./build-wasm-bindings-lepton.sh ;;
     *) echo "unknown world $arch" >&2; exit 1 ;;
   esac
