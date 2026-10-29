@@ -11,6 +11,13 @@ const GY = 26;
 const short = (t: string) => t.replace(/^org\.matrix\.experimental\./, "").replace(/^m\.room\./, "");
 const who = (s: string) => (s ?? "").replace(/^@/, "").split(":")[0];
 const prev = (e: Pdu) => e.prev_events ?? [];
+const prevState = (e: Pdu) => e.prev_state_events ?? [];
+/** A cubic spline from the bottom of node a to the top of node b. */
+const spline = (a: { x: number; y: number }, b: { x: number; y: number }, dx = 0) => {
+    const x1 = a.x + W / 2 + dx, y1 = a.y + H, x2 = b.x + W / 2 + dx, y2 = b.y;
+    const m = (y1 + y2) / 2;
+    return `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`;
+};
 
 /** Lay a room DAG out by depth (longest path from the create event) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
@@ -59,14 +66,26 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="caption">{title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}</div>
             <div className="dagscroll">
                 <svg width={width} height={height}>
-                    {events.flatMap((e) =>
-                        prev(e).map((p) => {
-                            const a = layout.pos.get(p);
-                            const b = layout.pos.get(e.event_id);
-                            if (!a || !b) return null;
-                            return <line key={`${p}-${e.event_id}`} x1={a.x + W / 2} y1={a.y + H} x2={b.x + W / 2} y2={b.y} className="edge" />;
-                        }),
-                    )}
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 8 8" refX={7} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="arrowhead" /></marker>
+                        <marker id="sarrow" viewBox="0 0 8 8" refX={7} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="sarrowhead" /></marker>
+                    </defs>
+                    {events.flatMap((e) => {
+                        const b = layout.pos.get(e.event_id)!;
+                        return [
+                            ...prev(e).map((p) => {
+                                const a = layout.pos.get(p);
+                                return a && <path key={`${p}-${e.event_id}`} d={spline(a, b)} className="edge" markerEnd="url(#arrow)" />;
+                            }),
+                            // State edges, offset so they do not hide a prev edge to the same node;
+                            // one to an event this pane does not hold becomes a dashed stub.
+                            ...prevState(e).map((p) => {
+                                const a = layout.pos.get(p);
+                                if (!a) return <path key={`s${p}-${e.event_id}`} d={`M${b.x + W / 2 + 8},${b.y - 14} L${b.x + W / 2 + 8},${b.y}`} className="sedge missing" markerEnd="url(#sarrow)"><title>prev_state_events {p}: not held by this pane</title></path>;
+                                return <path key={`s${p}-${e.event_id}`} d={spline(a, b, 8)} className="sedge" markerEnd="url(#sarrow)" />;
+                            }),
+                        ];
+                    })}
                     {events.map((e) => {
                         const p = layout.pos.get(e.event_id)!;
                         const isState = e.state_key !== undefined;

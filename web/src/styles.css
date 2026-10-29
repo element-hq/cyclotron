@@ -63,7 +63,11 @@ marker path { fill: var(--fg); }
 .j-str { color: #a8d08d; }
 .j-num { color: #f2b56b; }
 .j-lit { color: #d7a7f7; }
-.edge { stroke: var(--dim); stroke-width: 1; }
+.edge { stroke: var(--dim); stroke-width: 1; fill: none; }
+.sedge { stroke: #e05252; stroke-width: 1; fill: none; opacity: .8; }
+.sedge.missing { stroke-dasharray: 3 2; }
+.arrowhead { fill: var(--dim); }
+.sarrowhead { fill: #e05252; }
 .node rect { fill: #262a34; stroke: var(--line); }
 .node.state rect { stroke: var(--client); }
 .node.commit rect { stroke: var(--warn); }
