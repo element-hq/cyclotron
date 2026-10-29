@@ -30,7 +30,18 @@ ARCH=lepton SYNAPSE_IMAGE=lepton-synapse:latest docker compose up --build
 
 Then open http://localhost:8580 and pick the same world in the dropdown.
 Switching worlds needs the fleet restarted with that `ARCH` (`docker compose
-down -v` wipes the servers).
+down -v` wipes the servers). Alice's "new room" starts a run; the other panes
+follow whatever room alice's pane shows.
+
+Caveats:
+
+- Each pane logs its user in once and keeps the session in the browser. A
+  second browser (or a cleared one) logs in a new device, and in photon and
+  boson only a user's first device is cross-signed, so nothing can be sent to
+  the new one: wipe the fleet (`down -v`) rather than reuse users from another
+  browser.
+- Lepton runs all three users on synapse1, because Synapse's MSC4242 branch
+  does not federate state-DAG rooms yet.
 
 ## Layout
 

@@ -250,7 +250,7 @@ http.createServer((req, res) => {
 // ---- users ---------------------------------------------------------------
 async function register(n, name) {
   const base = `http://${upstream(n).host}:8008`;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 1200; i++) {
     try {
       const nonceRes = await fetch(`${base}/_synapse/admin/v1/register`);
       if (!nonceRes.ok) throw new Error(String(nonceRes.status));
