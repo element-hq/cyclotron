@@ -1,0 +1,52 @@
+# Cyclotron: three homeservers (synapse1..3) federating through the tap, which
+# logs every HTTP exchange for the sequence diagram, plus the playground UI.
+#
+#   docker compose up --build                      # ARCH and SYNAPSE_IMAGE from .env
+#   ARCH=lepton SYNAPSE_IMAGE=lepton-synapse:latest docker compose up --build
+#
+# Browser: http://localhost:8580
+x-synapse: &synapse
+  volumes: ["./synapse:/cfg:ro"]
+  environment: { ARCH: "${ARCH}" }
+  entrypoint: ["/bin/sh", "/cfg/start.sh"]
+  networks: [fleet]
+
+services:
+  hs1:
+    <<: *synapse
+    image: "${SYNAPSE_IMAGE}"
+    environment: { ARCH: "${ARCH}", N: "1" }
+    volumes: ["./synapse:/cfg:ro", "hs1:/data"]
+  hs2:
+    <<: *synapse
+    image: "${SYNAPSE_IMAGE}"
+    environment: { ARCH: "${ARCH}", N: "2" }
+    volumes: ["./synapse:/cfg:ro", "hs2:/data"]
+  hs3:
+    <<: *synapse
+    image: "${SYNAPSE_IMAGE}"
+    environment: { ARCH: "${ARCH}", N: "3" }
+    volumes: ["./synapse:/cfg:ro", "hs3:/data"]
+
+  tap:
+    build: .
+    environment: { ARCH: "${ARCH}" }
+    ports:
+      - "8580:8080"   # playground + event stream
+      - "8581:8081"   # client API of synapse1 (hs1)
+      - "8582:8082"   # synapse2
+      - "8583:8083"   # synapse3
+    networks:
+      fleet:
+        # Federation: each synapse resolves its peers' server names to the
+        # tap, which terminates TLS and forwards to hsN:8008.
+        aliases: [synapse1, synapse2, synapse3]
+    depends_on: [hs1, hs2, hs3]
+
+networks:
+  fleet:
+
+volumes:
+  hs1:
+  hs2:
+  hs3:

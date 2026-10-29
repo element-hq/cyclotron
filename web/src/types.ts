@@ -1,0 +1,52 @@
+export type Arch = "photon" | "boson" | "lepton";
+
+/** One hop on the wire, as the tap saw it. */
+export interface TapEvent {
+    id: number;
+    t: number;
+    kind: "req" | "res" | "hello";
+    from: string;
+    to: string;
+    method?: string;
+    path?: string;
+    status?: number;
+    label: string;
+    quiet?: boolean;
+    sync?: boolean;
+    arbiter?: boolean;
+    reqId?: number;
+    pdus?: Pdu[];
+    toDevice?: { type: string; sender: string }[];
+    detail?: unknown;
+}
+
+export interface Pdu {
+    event_id: string;
+    type: string;
+    sender: string;
+    state_key?: string;
+    prev_events: string[];
+    prev_state_events?: string[];
+    auth_events?: string[];
+    depth?: number;
+    content?: { membership?: string };
+}
+
+/** What a client pane reports about itself (posted from its iframe). */
+export interface ClientReport {
+    type: "cyclotron";
+    user: string;
+    server: string;
+    status: string;
+    roomId?: string;
+    membership?: string;
+    members: { userId: string; membership: string }[];
+    dag?: { events: Pdu[]; state: [string, string, string][] };
+    mls?: MlsExport;
+}
+
+export interface MlsExport {
+    epoch: number;
+    epochs: { current: string; siblings: string[]; past: string[]; tainted: string[]; refused: string[]; ruling?: [number, string] };
+    leaves: { index: number; user: string; device: string }[];
+}

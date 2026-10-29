@@ -1,0 +1,4 @@
+node_modules/
+web/dist/
+# built per world by ./build-clients.sh (tens of MB of wasm each)
+clients/
