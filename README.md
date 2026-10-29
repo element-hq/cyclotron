@@ -52,10 +52,10 @@ shows. Switching worlds needs the fleet restarted with that `ARCH`;
 Caveats:
 
 - Each pane logs its user in once and keeps the session in the browser. A
-  second browser (or a cleared one) logs in another device of the same user;
-  the panes enable photon without requiring cross-signed devices, since only
-  an account's first device is ever cross-signed here, so both devices take
-  part in the user's rooms.
+  second browser (or a cleared one) logs in another device of the same user,
+  which cross-signs itself by recovering from secret storage (the first
+  login enables recovery under the passphrase `cyclotron`), so both devices
+  take part in the user's rooms.
 - To start over: `docker compose down -v && docker compose up -d` wipes the
   servers; the panes notice their sessions are dead and log in afresh, or
   press "forget sessions" in the page.
