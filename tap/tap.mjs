@@ -65,7 +65,11 @@ function describeReq(method, url, body) {
   }
   if (p.endsWith("/sync") || p.includes("/org.matrix.simplified_msc3575/sync") || p.includes("/unstable/org.matrix.msc3575/sync"))
     return { label: "sync (long poll)", quiet: true, sync: true };
-  if (p.includes("/keys/claim")) return { label: `keys/claim ${Object.values(body?.one_time_keys ?? {}).flatMap((d) => Object.values(d)).map(short).join(",")}` };
+  if (p.includes("/keys/claim")) {
+    const algs = Object.values(body?.one_time_keys ?? {}).flatMap((d) => Object.values(d)).map(short);
+    const counts = Object.entries(algs.reduce((c, a) => ({ ...c, [a]: (c[a] ?? 0) + 1 }), {})).map(([a, n]) => `${n} ${a}`).join(", ");
+    return { label: `keys/claim ${counts || "nothing"}` };
+  }
   if (p.includes("/keys/query")) return { label: `keys/query ${Object.keys(body?.device_keys ?? {}).join(", ")}` };
   if (p.includes("/keys/upload")) return { label: `keys/upload ${Object.keys(body?.one_time_keys ?? {}).length} OTKs${body?.device_keys ? " + device keys" : ""}` };
   if (p.includes("/keys/signatures/upload")) return { label: "keys/signatures/upload" };

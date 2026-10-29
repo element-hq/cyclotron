@@ -41,6 +41,8 @@ export interface ClientReport {
     roomId?: string;
     membership?: string;
     members: { userId: string; membership: string }[];
+    /** The client's own resolution of the membership, from its DAG. */
+    resolved?: { userId: string; membership: string }[];
     dag?: { events: Pdu[]; state: [string, string, string][] };
     mls?: MlsExport;
 }

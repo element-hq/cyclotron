@@ -9,7 +9,8 @@
 #   SKIP_WASM=1 ./build-clients.sh boson  # bindings already built for this world
 set -euo pipefail
 OUT="$(cd "$(dirname "$0")" && pwd)/clients"
-BOSON_AURORA="${BOSON_AURORA:-$HOME/workspace-boson/aurora-priv}"
+# An aurora worktree of its own: the shared boson checkout gets rebuilt by the smoke rig.
+BOSON_AURORA="${BOSON_AURORA:-$HOME/workspace-fermion/aurora-cyclotron}"
 LEPTON_AURORA="${LEPTON_AURORA:-$HOME/workspace-lepton/aurora-priv}"
 
 for arch in "$@"; do

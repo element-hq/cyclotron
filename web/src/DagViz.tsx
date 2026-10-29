@@ -7,7 +7,8 @@ const GX = 14;
 const GY = 26;
 
 const short = (t: string) => t.replace(/^org\.matrix\.experimental\./, "").replace(/^m\.room\./, "");
-const who = (s: string) => s.replace(/^@/, "").split(":")[0];
+const who = (s: string) => (s ?? "").replace(/^@/, "").split(":")[0];
+const prev = (e: Pdu) => e.prev_events ?? [];
 
 /** Lay a room DAG out by depth (longest path from the create event) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
@@ -20,7 +21,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             const e = byId.get(id);
             if (!e || seen.has(id)) return 0;
             seen.add(id);
-            const v = e.prev_events.length ? 1 + Math.max(...e.prev_events.map((p) => d(p, seen))) : 0;
+            const v = prev(e).length ? 1 + Math.max(...prev(e).map((p) => d(p, seen))) : 0;
             depth.set(id, v);
             return v;
         };
@@ -39,7 +40,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             es.forEach((e, i) => pos.set(e.event_id, { x: i * (W + GX) + GX, y: k * (H + GY) + GY }));
         }
         const current = new Set((state ?? []).map(([, , id]) => id));
-        const referenced = new Set(events.flatMap((e) => e.prev_events));
+        const referenced = new Set(events.flatMap(prev));
         return { pos, layers: layers.size, maxCols, current, heads: events.filter((e) => !referenced.has(e.event_id)).map((e) => e.event_id) };
     }, [events, state]);
 
@@ -52,7 +53,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="dagscroll">
                 <svg width={width} height={height}>
                     {events.flatMap((e) =>
-                        e.prev_events.map((p) => {
+                        prev(e).map((p) => {
                             const a = layout.pos.get(p);
                             const b = layout.pos.get(e.event_id);
                             if (!a || !b) return null;

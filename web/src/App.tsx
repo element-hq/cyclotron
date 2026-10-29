@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Boundary } from "./Boundary";
 import { DagViz } from "./DagViz";
 import { MlsViz } from "./MlsViz";
 import { SeqDiagram } from "./SeqDiagram";
@@ -47,10 +48,20 @@ export function App() {
             const r = m.data as ClientReport;
             if (r?.type !== "cyclotron") return;
             setReports((prev) => ({ ...prev, [r.user]: r }));
+            // The room the creator's pane shows is the room: point the
+            // other panes at it, so stale rooms from earlier runs never win.
+            if (r.user === "alice") {
+                for (const [user, f] of Object.entries(frames.current)) {
+                    if (user !== "alice") f?.contentWindow?.postMessage({ cmd: "focus", roomId: r.roomId }, "*");
+                }
+            }
         };
         window.addEventListener("message", onMsg);
         return () => window.removeEventListener("message", onMsg);
     }, []);
+
+    // Debugging hook: the latest reports and the stream, from the console.
+    (window as unknown as { cyclotron: unknown }).cyclotron = { reports, events };
 
     const story = STORIES[arch];
     // Lifelines: each client next to its server; servers between the clients.
@@ -61,10 +72,10 @@ export function App() {
     }
     if (users[0]) lanes.splice(lanes.indexOf(users[0].server), 1), lanes.splice(1, 0, users[0].server);
     const fleetMismatch = fleetArch && fleetArch !== arch;
+    // Clears the diagram; a fresh room comes from alice's "new room".
     const reset = async () => {
         await fetch("/reset", { method: "POST" });
         setEvents([]);
-        for (const f of Object.values(frames.current)) f?.contentWindow?.postMessage({ cmd: "leaveAll" }, "*");
     };
 
     return (
@@ -81,7 +92,7 @@ export function App() {
                     {fleetMismatch && <span className="warn">fleet is running {fleetArch}: restart it with ARCH={arch}</span>}
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
-                    <button type="button" onClick={reset}>reset</button>
+                    <button type="button" onClick={reset}>clear diagram</button>
                 </div>
                 {intro && (
                     <section className="story">
@@ -90,7 +101,7 @@ export function App() {
                     </section>
                 )}
                 <div className="seq">
-                    <SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} />
+                    <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} /></Boundary>
                 </div>
             </header>
             <div className="body">
@@ -113,7 +124,10 @@ export function App() {
                             <section className="pane viz" key={u.user}>
                                 <div className="bar">
                                     <strong>{u.user}</strong> @ {u.server}
-                                    <span className="status">{r?.status ?? "booting"}{r?.membership ? ` · ${r.membership}` : ""}</span>
+                                    <span className="status">
+                                        {r?.status ?? "booting"}{r?.membership ? ` · ${r.membership}` : ""}
+                                        {r?.resolved?.length ? ` · resolves ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}
+                                    </span>
                                     <span className="spacer" />
                                     {(["dag", "mls", "server"] as VizMode[]).map((m) => (
                                         <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => setModes((p) => ({ ...p, [u.user]: m }))}>
@@ -122,9 +136,11 @@ export function App() {
                                     ))}
                                 </div>
                                 <div className="vizbody">
+                                    <Boundary name={`${u.user} ${mode}`}>
                                     {mode === "dag" && <DagViz events={r?.dag?.events ?? []} state={r?.dag?.state} title={`${u.user}'s copy of the room`} />}
                                     {mode === "mls" && <MlsViz mls={r?.mls} arch={arch} />}
                                     {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} />}
+                                    </Boundary>
                                 </div>
                             </section>
                         );
