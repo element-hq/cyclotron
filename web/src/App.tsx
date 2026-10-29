@@ -24,6 +24,9 @@ export function App() {
     const [events, setEvents] = useState<TapEvent[]>([]);
     const [reports, setReports] = useState<Record<string, ClientReport>>({});
     const [modes, setModes] = useState<Record<string, VizMode>>({});
+    // Row heights in px, shared by the client and viz columns.
+    const [heights, setHeights] = useState<(number | undefined)[]>([]);
+    const setHeight = (i: number, h: number) => setHeights((p) => (p[i] === h ? p : Object.assign([...p], { [i]: h })));
     const [showQuiet, setShowQuiet] = useState(false);
     const [intro, setIntro] = useState(true);
     const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
@@ -115,7 +118,7 @@ export function App() {
             <div className="body">
                 <Resizable className="clients" defaultSize={{ width: "50%", height: "100%" }} minWidth={200} enable={{ right: true }}>
                     {users.map((u, i) => (
-                        <Pane key={u.user} last={i === users.length - 1} className="client">
+                        <Pane key={u.user} last={i === users.length - 1} className="client" height={heights[i]} onResize={(h) => setHeight(i, h)}>
                             <iframe
                                 ref={(el) => { frames.current[u.user] = el; }}
                                 title={u.user}
@@ -129,7 +132,7 @@ export function App() {
                         const mode = modes[u.user] ?? "dag";
                         const r = reports[u.user];
                         return (
-                            <Pane key={u.user} last={i === users.length - 1} className="viz">
+                            <Pane key={u.user} last={i === users.length - 1} className="viz" height={heights[i]} onResize={(h) => setHeight(i, h)}>
                                 <div className="bar">
                                     <strong>{u.user}</strong> @ {u.server}
                                     <span className="status">
@@ -160,11 +163,21 @@ export function App() {
     );
 }
 
-/** A stacked pane: resizable from its bottom edge, except the last, which fills what is left. */
-function Pane({ last, className, children }: { last: boolean; className: string; children: React.ReactNode }) {
+/**
+ * A stacked pane: resizable from its bottom edge, except the last, which fills
+ * what is left. Its height is shared, so the client and viz rows stay aligned.
+ */
+function Pane({ last, className, height, onResize, children }: { last: boolean; className: string; height?: number; onResize: (h: number) => void; children: React.ReactNode }) {
     if (last) return <section className={`pane ${className} last`}>{children}</section>;
     return (
-        <Resizable as="section" className={`pane ${className}`} defaultSize={{ width: "100%", height: "33%" }} minHeight={60} enable={{ bottom: true }}>
+        <Resizable
+            as="section"
+            className={`pane ${className}`}
+            size={{ width: "100%", height: height ?? "33%" }}
+            minHeight={60}
+            enable={{ bottom: true }}
+            onResize={(_e, _dir, el) => onResize(el.offsetHeight)}
+        >
             {children}
         </Resizable>
     );
