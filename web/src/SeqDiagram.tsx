@@ -8,7 +8,7 @@ const LANE_W = 170;
 const TOP = 28;
 
 /** A live sequence diagram of the tap's events, one row per hop; clicking a row opens it beside. */
-export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; showQuiet: boolean; lanes: string[] }) {
+export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { events: TapEvent[]; showQuiet: boolean; lanes: string[]; partitioned?: string[] }) {
     const rows = useMemo(() => events.filter((e) => showQuiet || !e.quiet), [events, showQuiet]);
     // Hovering previews a hop in the panel; clicking pins it until clicked again.
     const [pinnedId, setPinnedId] = useState<number>();
@@ -41,7 +41,7 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
                 <svg className="seqhead" width={width} height={TOP}>
                     {lanes.map((l) => (
                         <g key={l} transform={`translate(${x(l)},0)`}>
-                            <rect x={-LANE_W / 2 + 8} y={3} width={LANE_W - 16} height={20} rx={4} className={l.startsWith("synapse") ? "lane server" : "lane client"} />
+                            <rect x={-LANE_W / 2 + 8} y={3} width={LANE_W - 16} height={20} rx={4} className={`${l.startsWith("synapse") ? "lane server" : "lane client"}${partitioned.includes(l) ? " partitioned" : ""}`} />
                             <text y={17} textAnchor="middle">{l}</text>
                         </g>
                     ))}

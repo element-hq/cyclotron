@@ -30,6 +30,9 @@ button, select { background: #262a34; color: var(--fg); border: 1px solid var(--
 .lane { fill: #262a34; stroke: var(--line); }
 .lane.server { stroke: var(--server); }
 .lane.client { stroke: var(--client); }
+.lane.partitioned { stroke: #e05252; stroke-dasharray: 4 3; }
+button.partition { margin-left: 8px; }
+button.partition.on { background: #5a2626; border-color: #e05252; }
 .seqhead text { fill: var(--fg); font-size: 12px; }
 .lifeline { stroke: var(--line); stroke-dasharray: 3 3; }
 .arrow line, .arrow path { stroke: var(--fg); stroke-width: 1.3; fill: none; }
@@ -54,6 +57,7 @@ marker path { fill: var(--fg); }
 .dagmain { flex: 1; min-width: 0; overflow: auto; }
 .dagscroll { overflow: auto; }
 .node { cursor: pointer; }
+.node .id { font-size: 9px; font-family: ui-monospace, monospace; fill: var(--dim); }
 .node.selected rect { stroke: var(--warn); stroke-width: 2; }
 .node.epoch.current rect { fill: #1f3350; stroke: var(--client); }
 .node.epoch.fork rect { stroke: var(--warn); }

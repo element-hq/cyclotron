@@ -12,12 +12,19 @@ const short = (t: string) => t.replace(/^org\.matrix\.experimental\./, "").repla
 const who = (s: string) => (s ?? "").replace(/^@/, "").split(":")[0];
 const prev = (e: Pdu) => e.prev_events ?? [];
 const prevState = (e: Pdu) => e.prev_state_events ?? [];
-/** A cubic spline from the bottom of node a to the top of node b. */
-const spline = (a: { x: number; y: number }, b: { x: number; y: number }, dx = 0) => {
-    const x1 = a.x + W / 2 + dx, y1 = a.y + H, x2 = b.x + W / 2 + dx, y2 = b.y;
+/** A cubic spline from the bottom of node a to the top of node b, both w by h. */
+export const spline = (a: { x: number; y: number }, b: { x: number; y: number }, w: number, h: number, dx = 0) => {
+    const x1 = a.x + w / 2 + dx, y1 = a.y + h, x2 = b.x + w / 2 + dx, y2 = b.y;
     const m = (y1 + y2) / 2;
     return `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`;
 };
+/** Arrowhead markers: `arrow` for prev edges, `sarrow` (red) for state edges; placed at the path start, pointing at the parent. */
+export const Arrowheads = () => (
+    <defs>
+        <marker id="arrow" viewBox="0 0 8 8" refX={8} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="arrowhead" /></marker>
+        <marker id="sarrow" viewBox="0 0 8 8" refX={8} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="sarrowhead" /></marker>
+    </defs>
+);
 
 /** Lay a room DAG out by depth (longest path from the create event) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
@@ -66,23 +73,20 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="caption">{title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}</div>
             <div className="dagscroll">
                 <svg width={width} height={height}>
-                    <defs>
-                        <marker id="arrow" viewBox="0 0 8 8" refX={7} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="arrowhead" /></marker>
-                        <marker id="sarrow" viewBox="0 0 8 8" refX={7} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="sarrowhead" /></marker>
-                    </defs>
+                    <Arrowheads />
                     {events.flatMap((e) => {
                         const b = layout.pos.get(e.event_id)!;
                         return [
                             ...prev(e).map((p) => {
                                 const a = layout.pos.get(p);
-                                return a && <path key={`${p}-${e.event_id}`} d={spline(a, b)} className="edge" markerEnd="url(#arrow)" />;
+                                return a && <path key={`${p}-${e.event_id}`} d={spline(a, b, W, H)} className="edge" markerStart="url(#arrow)" />;
                             }),
                             // State edges, offset so they do not hide a prev edge to the same node;
                             // one to an event this pane does not hold becomes a dashed stub.
                             ...prevState(e).map((p) => {
                                 const a = layout.pos.get(p);
-                                if (!a) return <path key={`s${p}-${e.event_id}`} d={`M${b.x + W / 2 + 8},${b.y - 14} L${b.x + W / 2 + 8},${b.y}`} className="sedge missing" markerEnd="url(#sarrow)"><title>prev_state_events {p}: not held by this pane</title></path>;
-                                return <path key={`s${p}-${e.event_id}`} d={spline(a, b, 8)} className="sedge" markerEnd="url(#sarrow)" />;
+                                if (!a) return <path key={`s${p}-${e.event_id}`} d={`M${b.x + W / 2 + 8},${b.y} L${b.x + W / 2 + 8},${b.y - 14}`} className="sedge missing" markerEnd="url(#sarrow)"><title>prev_state_events {p}: not held by this pane</title></path>;
+                                return <path key={`s${p}-${e.event_id}`} d={spline(a, b, W, H, 8)} className="sedge" markerStart="url(#sarrow)" />;
                             }),
                         ];
                     })}
@@ -94,6 +98,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                             <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onClick={() => setPinnedId(e.event_id === pinnedId ? undefined : e.event_id)} onMouseEnter={() => setHoverId(e.event_id)} onMouseLeave={() => setHoverId((h) => (h === e.event_id ? undefined : h))}>
                                 <rect width={W} height={H} rx={5} />
                                 <text x={6} y={13} className="t">{short(e.type)}{e.type === "m.room.member" ? ` ${e.content?.membership ?? ""}` : ""}</text>
+                                <text x={W - 5} y={13} textAnchor="end" className="id">{e.event_id.slice(1, 7)}</text>
                                 <text x={6} y={25} className="s">{who(e.sender)}{isState && e.state_key && e.type === "m.room.member" ? ` → ${who(e.state_key)}` : ""}</text>
                             </g>
                         );

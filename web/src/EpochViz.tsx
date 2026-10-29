@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Resizable } from "re-resizable";
 import { Json } from "./Json";
+import { Arrowheads, spline } from "./DagViz";
 import type { Arch, MlsExport, Pdu } from "./types";
 
 const W = 150;
@@ -115,12 +116,13 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                 </div>
                 <div className="dagscroll">
                     <svg width={width} height={height}>
+                        <Arrowheads />
                         {nodes.flatMap((n) =>
                             n.parents.map((p) => {
                                 const a = layout.pos.get(p);
                                 const b = layout.pos.get(n.id);
                                 if (!a || !b) return null;
-                                return <line key={`${p}-${n.id}`} x1={a.x + W / 2} y1={a.y + H} x2={b.x + W / 2} y2={b.y} className="edge" />;
+                                return <path key={`${p}-${n.id}`} d={spline(a, b, W, H)} className="edge" markerStart="url(#arrow)" />;
                             }),
                         )}
                         {nodes.map((n) => {

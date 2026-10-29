@@ -18,6 +18,8 @@ export interface TapEvent {
     pdus?: Pdu[];
     toDevice?: { type: string; sender: string }[];
     detail?: unknown;
+    /** A server was cut off from, or reconnected to, federation. */
+    partition?: { server: string; on: boolean };
     headers?: Record<string, string>;
     body?: string;
     ms?: number;

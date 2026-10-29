@@ -24,6 +24,8 @@ export function App() {
     const [events, setEvents] = useState<TapEvent[]>([]);
     const [reports, setReports] = useState<Record<string, ClientReport>>({});
     const [modes, setModes] = useState<Record<string, VizMode>>({});
+    const [partitioned, setPartitioned] = useState<string[]>([]);
+    const togglePartition = (server: string) => void fetch(`/partition?server=${server}&on=${partitioned.includes(server) ? 0 : 1}`, { method: "POST" });
     // Row heights in px, shared by the client and viz columns.
     const [heights, setHeights] = useState<(number | undefined)[]>([]);
     const setHeight = (i: number, h: number) => setHeights((p) => (p[i] === h ? p : Object.assign([...p], { [i]: h })));
@@ -37,12 +39,14 @@ export function App() {
     useEffect(() => {
         const es = new EventSource("/events");
         es.onmessage = (m) => {
-            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[] };
+            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[]; partitioned?: string[] };
             if (ev.kind === "hello") {
                 setFleetArch(ev.arch);
                 setUsers(ev.users ?? []);
+                setPartitioned(ev.partitioned ?? []);
                 return;
             }
+            if (ev.partition) setPartitioned((p) => (ev.partition!.on ? [...new Set([...p, ev.partition!.server])] : p.filter((s) => s !== ev.partition!.server)));
             setEvents((prev) => {
                 // The stream replays its buffer on reconnect: never append a hop twice.
                 if (prev.some((p) => p.id === ev.id && p.t === ev.t)) return prev;
@@ -112,7 +116,7 @@ export function App() {
                     </section>
                 )}
                 <div className="seq">
-                    <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} /></Boundary>
+                    <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} partitioned={partitioned} /></Boundary>
                 </div>
             </Resizable>
             <div className="body">
@@ -135,6 +139,9 @@ export function App() {
                             <Pane key={u.user} last={i === users.length - 1} className="viz" height={heights[i]} onResize={(h) => setHeight(i, h)}>
                                 <div className="bar">
                                     <strong>{u.user}</strong> @ {u.server}
+                                    <button type="button" className={`partition ${partitioned.includes(u.server) ? "on" : ""}`} title={`${partitioned.includes(u.server) ? "reconnect" : "cut off"} ${u.server}'s federation`} onClick={() => togglePartition(u.server)}>
+                                        {partitioned.includes(u.server) ? "heal" : "partition"}
+                                    </button>
                                     <span className="status">
                                         {r?.status ?? "booting"}{r?.membership ? ` · ${r.membership}` : ""}
                                         {r?.resolved?.length ? ` · resolves ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}

@@ -1,7 +1,7 @@
 // Cyclotron tap: the HTTP proxy every byte between the six parties goes
 // through, logged as a stream of sequence-diagram events.
 //
-//   :8080           playground UI (web/dist), /clients/<arch>/, /events (SSE), /reset
+//   :8080           playground UI (web/dist), /clients/<arch>/, /events (SSE), /reset, /partition
 //   :8081..:8083    client API of synapse1..3 (browser -> hsN:8008)
 //   :8448 (TLS)     federation: synapseN resolves to us; routed by Host to hsN:8008
 //
@@ -25,7 +25,10 @@ const SINGLE = ARCH === "lepton";
 const hsOf = (n) => (SINGLE ? 1 : n);
 const upstream = (n) => ({ host: process.env[`HS${hsOf(n)}`] ?? `hs${hsOf(n)}`, port: 8008 });
 const USERS = { 1: "alice", 2: "bob", 3: "charlie" };
-const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })) };
+const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })), partitioned: [] };
+// Servers cut off from federation: their traffic gets a 4xx, which Synapse
+// does not back off from (a 5xx would cost ten minutes to heal).
+const partitioned = new Set();
 
 // ---- event stream --------------------------------------------------------
 let seq = 0;
@@ -197,6 +200,12 @@ async function proxy(req, res, { from, to, hs, federation }) {
   const d = federation ? describeFed(req.method, url, parsed) : describeReq(req.method, url, parsed);
   const reqEv = { kind: "req", from, to, method: req.method, path: url.pathname + url.search, ...d, headers: pick(req.headers), body: clip(body) };
   emit(reqEv);
+  if (federation && (partitioned.has(from) || partitioned.has(to))) {
+    const rbody = JSON.stringify({ errcode: "M_UNAVAILABLE", error: `cyclotron: ${partitioned.has(to) ? to : from} is partitioned` });
+    emit({ kind: "res", from: to, to: reqEv.from, status: 403, path: url.pathname, reqId: reqEv.id, label: "403 partitioned", body: rbody, ms: 0 });
+    res.writeHead(403, { "content-type": "application/json" });
+    return res.end(rbody);
+  }
 
   const headers = { ...req.headers, host: `${hs.host}:${hs.port}` };
   delete headers["accept-encoding"]; // so we can read the response
@@ -261,6 +270,15 @@ http.createServer((req, res) => {
     return;
   }
   if (url.pathname === "/reset" && req.method === "POST") { buffer.length = 0; seq = 0; res.writeHead(204); return res.end(); }
+  if (url.pathname === "/partition" && req.method === "POST") {
+    const server = url.searchParams.get("server");
+    const on = url.searchParams.get("on") === "1";
+    if (on) partitioned.add(server); else partitioned.delete(server);
+    INFO.partitioned = [...partitioned];
+    emit({ kind: "req", from: server, to: server, method: "NOTE", path: "", label: on ? `${server} partitioned` : `${server} healed`, partition: { server, on } });
+    res.writeHead(204);
+    return res.end();
+  }
   if (url.pathname === "/info") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(INFO)); }
   let file = url.pathname === "/" ? "/index.html" : url.pathname;
   file = file.startsWith("/clients/") ? path.join(CLIENTS, file.slice("/clients/".length)) : path.join(WEB, file);
