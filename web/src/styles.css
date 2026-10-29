@@ -22,7 +22,7 @@ button, select { background: #262a34; color: var(--fg); border: 1px solid var(--
 .hop pre { margin: 2px 0; white-space: pre-wrap; word-break: break-all; font-size: 11px; }
 .hop .line { color: var(--fg); font-weight: 600; }
 .hop .headers { color: var(--dim); }
-.hop .body { overflow: visible; }
+.hop .json { overflow: visible; }
 .arrow.selected .rowbg { fill: #2a3550; }
 .arrow { cursor: pointer; }
 .seqhead { flex: none; }

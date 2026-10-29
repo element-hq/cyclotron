@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 /** Pretty-prints and colours JSON (keys, strings, numbers, literals); other text is shown as is. */
 export function Json({ text }: { text: string }) {
     let pretty = text;
-    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch { return <pre className="body">{text}</pre>; }
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch { return <pre className="json">{text}</pre>; }
     const out: ReactNode[] = [];
     const re = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|\b(true|false|null)\b/g;
     let last = 0;
@@ -16,5 +16,5 @@ export function Json({ text }: { text: string }) {
         last = m.index + m[0].length;
     }
     out.push(pretty.slice(last));
-    return <pre className="body">{out.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</pre>;
+    return <pre className="json">{out.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</pre>;
 }

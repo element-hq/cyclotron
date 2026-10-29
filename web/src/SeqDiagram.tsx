@@ -107,7 +107,7 @@ function Hop({ title, e }: { title: string; e?: TapEvent }) {
             {e.headers && Object.keys(e.headers).length > 0 && (
                 <pre className="headers">{Object.entries(e.headers).map(([k, v]) => `${k}: ${v}`).join("\n")}</pre>
             )}
-            {e.body ? <Json text={e.body} /> : <pre className="body">(no body)</pre>}
+            {e.body ? <Json text={e.body} /> : <pre className="json">(no body)</pre>}
         </div>
     );
 }
