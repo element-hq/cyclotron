@@ -79,14 +79,24 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="caption">
                 {title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}
                 <span className="key">
-                    <svg width={250} height={12}>
+                    <svg width={560} height={12}>
                         <Arrowheads />
-                        <path d="M10,6 H28" className="edge" markerStart="url(#arrow)" />
-                        <path d="M88,6 H106" className="sedge" markerStart="url(#sarrow)" />
-                        <path d="M168,6 H186" className="sedge missing" markerStart="url(#sarrow)" />
-                        <text x={32} y={10}>prev</text>
-                        <text x={110} y={10}>prev_state</text>
-                        <text x={190} y={10}>not held</text>
+                        <g className="node msg"><rect x={0} y={1} width={14} height={10} rx={2} /></g>
+                        <text x={18} y={10}>message</text>
+                        <g className="node state"><rect x={66} y={1} width={14} height={10} rx={2} /></g>
+                        <text x={84} y={10}>state</text>
+                        <g className="node state current"><rect x={116} y={1} width={14} height={10} rx={2} /></g>
+                        <text x={134} y={10}>current state</text>
+                        <g className="node commit"><rect x={204} y={1} width={14} height={10} rx={2} /></g>
+                        <text x={222} y={10}>commit</text>
+                        <g className="node msg head"><rect x={266} y={1} width={14} height={10} rx={2} /></g>
+                        <text x={284} y={10}>head</text>
+                        <path d="M330,6 H348" className="edge" markerStart="url(#arrow)" />
+                        <text x={352} y={10}>prev</text>
+                        <path d="M388,6 H406" className="sedge" markerStart="url(#sarrow)" />
+                        <text x={410} y={10}>prev_state</text>
+                        <path d="M472,6 H490" className="sedge missing" markerStart="url(#sarrow)" />
+                        <text x={494} y={10}>not held</text>
                     </svg>
                 </span>
             </div>
