@@ -20,19 +20,20 @@ services:
   hs1:
     <<: *synapse
     environment: { ARCH: "${ARCH:-boson}", N: "1" }
-    volumes: ["./synapse:/cfg:ro", "hs1:/data"]
+    volumes: ["./synapse:/cfg:ro", "hs1:/data", "ctl:/ctl"]
   hs2:
     <<: *synapse
     environment: { ARCH: "${ARCH:-boson}", N: "2" }
-    volumes: ["./synapse:/cfg:ro", "hs2:/data"]
+    volumes: ["./synapse:/cfg:ro", "hs2:/data", "ctl:/ctl"]
   hs3:
     <<: *synapse
     environment: { ARCH: "${ARCH:-boson}", N: "3" }
-    volumes: ["./synapse:/cfg:ro", "hs3:/data"]
+    volumes: ["./synapse:/cfg:ro", "hs3:/data", "ctl:/ctl"]
 
   tap:
     image: "ghcr.io/element-hq/cyclotron:${CYCLOTRON_TAG:-latest}"
     environment: { ARCH: "${ARCH:-boson}" }
+    volumes: ["ctl:/ctl"]   # wipe flags for the synapses' start.sh
     ports:
       - "8580:8080"   # playground + event stream
       - "8581:8081"   # client API of synapse1 (hs1)
@@ -52,3 +53,4 @@ volumes:
   hs1:
   hs2:
   hs3:
+  ctl:

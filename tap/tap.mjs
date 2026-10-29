@@ -1,7 +1,7 @@
 // Cyclotron tap: the HTTP proxy every byte between the six parties goes
 // through, logged as a stream of sequence-diagram events.
 //
-//   :8080           playground UI (web/dist), /clients/<arch>/, /events (SSE), /reset, /partition
+//   :8080           playground UI (web/dist), /clients/<arch>/, /events (SSE), /reset, /partition, /wipe
 //   :8081..:8083    client API of synapse1..3 (browser -> hsN:8008)
 //   :8448 (TLS)     federation: synapseN resolves to us; routed by Host to hsN:8008
 //
@@ -270,6 +270,18 @@ http.createServer((req, res) => {
     return;
   }
   if (url.pathname === "/reset" && req.method === "POST") { buffer.length = 0; seq = 0; res.writeHead(204); return res.end(); }
+  if (url.pathname === "/wipe" && req.method === "POST") {
+    // Fresh homeservers: start.sh empties /data when it sees the flag; the
+    // users are registered again once each synapse is back.
+    buffer.length = 0; seq = 0;
+    for (const n of SERVERS) fs.writeFileSync(`/ctl/wipe${n}`, "");
+    const gone = async () => { while (SERVERS.some((n) => fs.existsSync(`/ctl/wipe${n}`))) await new Promise((r) => setTimeout(r, 200)); };
+    gone().then(() => Promise.all(SERVERS.map((n) => register(n, USERS[n], true)))).then(() => {
+      emit({ kind: "req", from: "synapse1", to: "synapse3", method: "NOTE", path: "", label: "servers wiped" });
+      res.writeHead(204); res.end();
+    }, (e) => { res.writeHead(500); res.end(String(e)); });
+    return;
+  }
   if (url.pathname === "/partition" && req.method === "POST") {
     const server = url.searchParams.get("server");
     const on = url.searchParams.get("on") === "1";
@@ -286,7 +298,7 @@ http.createServer((req, res) => {
 }).listen(8080, () => console.log(`cyclotron (${ARCH}) on :8080`));
 
 // ---- users ---------------------------------------------------------------
-async function register(n, name) {
+async function register(n, name, fresh = false) {
   const base = `http://${upstream(n).host}:8008`;
   for (let i = 0; i < 1200; i++) {
     try {
@@ -295,7 +307,8 @@ async function register(n, name) {
       const { nonce } = await nonceRes.json();
       const mac = createHmac("sha1", "cyclotron").update(`${nonce}\0${name}\0secret\0notadmin`).digest("hex");
       const r = await fetch(`${base}/_synapse/admin/v1/register`, { method: "POST", body: JSON.stringify({ nonce, username: name, password: "secret", mac }) });
-      if (r.ok || r.status === 400) { console.log(`@${name}:synapse${hsOf(n)} ${r.ok ? "registered" : "exists"}`); return; }
+      // After a wipe "exists" means the old synapse is still answering.
+      if (r.ok || (r.status === 400 && !fresh)) { console.log(`@${name}:synapse${hsOf(n)} ${r.ok ? "registered" : "exists"}`); return; }
       throw new Error(`${r.status} ${await r.text()}`);
     } catch (e) {
       if (i % 10 === 0) console.log(`waiting for synapse${n}: ${e.message}`);

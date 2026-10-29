@@ -91,6 +91,13 @@ export function App() {
         await fetch("/reset", { method: "POST" });
         setEvents([]);
     };
+    const forget = () => { for (const f of Object.values(frames.current)) f?.contentWindow?.postMessage({ cmd: "forget" }, "*"); };
+    const [wiping, setWiping] = useState(false);
+    // Fresh homeservers, then fresh panes: the old sessions are gone.
+    const wipe = async () => {
+        setWiping(true);
+        try { await fetch("/wipe", { method: "POST" }); setEvents([]); forget(); } finally { setWiping(false); }
+    };
 
     return (
         <div className="app">
@@ -107,7 +114,8 @@ export function App() {
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
                     <button type="button" onClick={reset}>clear diagram</button>
-                    <button type="button" title="Drop the panes' stored sessions (after wiping the fleet with docker compose down -v)" onClick={() => { for (const f of Object.values(frames.current)) f?.contentWindow?.postMessage({ cmd: "forget" }, "*"); }}>forget sessions</button>
+                    <button type="button" title="Drop the panes' stored sessions (after wiping the fleet with docker compose down -v)" onClick={forget}>forget sessions</button>
+                    <button type="button" disabled={wiping} title="Fresh homeservers (empty databases, users re-registered), then forget the panes' sessions" onClick={wipe}>{wiping ? "wiping…" : "clean servers"}</button>
                 </div>
                 {intro && (
                     <section className="story">

@@ -152,7 +152,7 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                                     onMouseLeave={() => setHover((h) => (h === n.id ? undefined : h))}
                                 >
                                     <rect width={W} height={H} rx={5} />
-                                    <text x={6} y={13} className="t">{n.id.slice(0, 8)}{n.number !== undefined ? ` · epoch ${n.number}` : ""}</text>
+                                    <text x={6} y={13} className="t">{n.id.startsWith("after ") ? n.id : n.id.slice(0, 8)}{n.number !== undefined ? ` · epoch ${n.number}` : ""}</text>
                                     <text x={6} y={26} className="s">{n.status}{n.author ? ` · by ${n.author.replace(/^@/, "").split(":")[0]}` : ""}</text>
                                 </g>
                             );
