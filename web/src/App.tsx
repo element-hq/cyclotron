@@ -100,6 +100,7 @@ export function App() {
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
                     <button type="button" onClick={reset}>clear diagram</button>
+                    <button type="button" title="Drop the panes' stored sessions (after wiping the fleet with docker compose down -v)" onClick={() => { for (const f of Object.values(frames.current)) f?.contentWindow?.postMessage({ cmd: "forget" }, "*"); }}>forget sessions</button>
                 </div>
                 {intro && (
                     <section className="story">

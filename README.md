@@ -55,6 +55,9 @@ Caveats:
   second browser (or a cleared one) logs in a new device, and in photon and
   boson only a user's first device is cross-signed, so nothing can be sent to
   the new one: wipe the fleet rather than reuse users from another browser.
+- To start over: `docker compose down -v && docker compose up -d` wipes the
+  servers; the panes notice their sessions are dead and log in afresh, or
+  press "forget sessions" in the page.
 - Lepton runs all three users on synapse1, because Synapse's MSC4242 branch
   does not federate state-DAG rooms yet.
 - The images are arm64 only for now.
