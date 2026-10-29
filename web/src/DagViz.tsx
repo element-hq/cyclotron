@@ -98,7 +98,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                             <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onClick={() => setPinnedId(e.event_id === pinnedId ? undefined : e.event_id)} onMouseEnter={() => setHoverId(e.event_id)} onMouseLeave={() => setHoverId((h) => (h === e.event_id ? undefined : h))}>
                                 <rect width={W} height={H} rx={5} />
                                 <text x={6} y={13} className="t">{short(e.type)}{e.type === "m.room.member" ? ` ${e.content?.membership ?? ""}` : ""}</text>
-                                <text x={W - 5} y={13} textAnchor="end" className="id">{e.event_id.slice(1, 7)}</text>
+                                <text x={W - 5} y={13} textAnchor="end" className="id">{e.event_id.slice(0, 7)}</text>
                                 <text x={6} y={25} className="s">{who(e.sender)}{isState && e.state_key && e.type === "m.room.member" ? ` → ${who(e.state_key)}` : ""}</text>
                             </g>
                         );
