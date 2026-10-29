@@ -61,7 +61,7 @@ Caveats:
   press "forget sessions" in the page.
 - Lepton runs all three users on synapse1, because Synapse's MSC4242 branch
   does not federate state-DAG rooms yet.
-- The images are arm64 only for now.
+- The images are published for linux/amd64 and linux/arm64.
 
 ## Layout
 
@@ -88,5 +88,6 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 (cd web && npm run dev)                  # the playground on :5180, proxied to the tap
 ```
 
-To publish: `docker build -t ghcr.io/element-hq/cyclotron:latest . && docker push ghcr.io/element-hq/cyclotron:latest`,
-and for Synapse `docker build -t ghcr.io/element-hq/synapse-private:boson -f docker/Dockerfile .` in the branch checkout.
+To publish (multi-arch, needs a docker-container buildx builder: `docker buildx create --name cyclotron-multi --driver docker-container`):
+`docker buildx build --builder cyclotron-multi --platform linux/amd64,linux/arm64 --push -t ghcr.io/element-hq/cyclotron:latest .`,
+and for Synapse the same with `-t ghcr.io/element-hq/synapse-private:boson -f docker/Dockerfile .` in the branch checkout.
