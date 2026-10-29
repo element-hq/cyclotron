@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ArbiterViz } from "./ArbiterViz";
 import { DagViz } from "./DagViz";
 import type { Arch, Pdu, TapEvent } from "./types";
 
@@ -19,8 +20,9 @@ export function ServerViz({ server, events, arch }: { server: string; events: Ta
         }
         return Object.entries(c).sort((a, b) => b[1] - a[1]);
     }, [mine]);
-    const rulings = mine.filter((e) => e.arbiter && e.kind === "res" && e.detail);
     if (arch === "lepton") return <DagViz events={pdus} title={`${server}'s room DAG (from traffic)`} />;
+    // The creator's server: commit reports name it as the arbiter.
+    if (arch === "boson" && mine.some((e) => e.kind === "req" && e.body?.includes(`"arbiter":"${server}"`))) return <ArbiterViz server={server} events={events} />;
     return (
         <div className="serverwrap">
             <div className="caption">{server} holds no room: it relays opaque to-device messages{arch === "boson" ? " and, if it is the creator's server, arbitrates commits" : ""}.</div>
@@ -29,9 +31,6 @@ export function ServerViz({ server, events, arch }: { server: string; events: Ta
                     {counts.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n}</td></tr>)}
                 </tbody>
             </table>
-            {rulings.length > 0 && (
-                <pre className="tip static">{rulings.slice(-5).map((r) => JSON.stringify(r.detail)).join("\n")}</pre>
-            )}
         </div>
     );
 }

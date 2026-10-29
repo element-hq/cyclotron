@@ -46,6 +46,8 @@ function emit(ev) {
 
 // ---- labelling -----------------------------------------------------------
 const json = (buf) => { try { return JSON.parse(buf.toString("utf8")); } catch { return undefined; } };
+/** An event or room id cut to its first 9 characters. */
+const sid = (s) => (s ?? "").slice(0, 9);
 const short = (s) => (s ?? "").replace(/^org\.matrix\.experimental\./, "").replace(/^m\.room\./, "");
 const pdu = (e) => e && e.event_id && Array.isArray(e.prev_events)
   ? { event_id: e.event_id, type: e.type, sender: e.sender, state_key: e.state_key, prev_events: e.prev_events,
@@ -93,8 +95,8 @@ function describeReq(method, url, body) {
   if ((m = p.match(/\/rooms\/[^/]+\/state\/([^/]+)/))) return { label: `${method} state ${short(m[1])}` };
   if ((m = p.match(/\/rooms\/[^/]+\/members/))) return { label: "members", quiet: true };
   if ((m = p.match(/\/rooms\/[^/]+\/messages/))) return { label: "messages (paginate)", quiet: true };
-  if (p.includes("/fermion.v1/rooms/") && p.endsWith("/commits")) return { label: `arbiter: report commit ${body?.commit ?? ""} on ${body?.parent ?? ""}`, arbiter: true };
-  if (p.includes("/fermion.v1/rooms/") && p.endsWith("/rulings")) return { label: `arbiter: rulings since ${q.get("since") ?? body?.since ?? 0}`, arbiter: true };
+  if (p.includes("fermion.v1/rooms/") && p.endsWith("/commits")) return { label: `arbiter: report commit ${sid(body?.event_id)} on ${sid(body?.base)}${body?.resolves?.length ? ` resolving ${body.resolves.map(sid).join(", ")}` : ""}`, arbiter: true };
+  if (p.includes("fermion.v1/rooms/") && p.endsWith("/rulings")) return { label: `arbiter: rulings from ${q.get("from") ?? 0}`, arbiter: true };
   if (p.includes("/_synapse/admin/")) return { label: `admin ${p.split("/").slice(-1)[0]}`, quiet: true };
   if (p.includes("/versions") || p.includes("/capabilities") || p.includes("/.well-known") || p.includes("/pushrules") || p.includes("/account/whoami") || p.includes("/account_data/") || p.includes("/filter") || p.includes("/profile") || p.includes("/thumbnail") || p.includes("/presence"))
     return { label: `${method} ${p.split("/_matrix/client/")[1] ?? p}`, quiet: true };
@@ -116,7 +118,7 @@ function describeRes(req, status, body) {
     return { label: quiet ? "sync: nothing new" : `sync: ${parts.join("; ")}`, quiet, pdus, toDevice: td.map((e) => ({ type: e.type, sender: e.sender })) };
   }
   if (req.label.startsWith("arbiter: rulings") && body) return { label: `${status} ${body.rulings?.length ?? 0} rulings`, detail: body };
-  if (req.label.startsWith("arbiter: report") && body) return { label: `${status} ${body.ruling ? "ruled " + JSON.stringify(body.ruling).slice(0, 60) : JSON.stringify(body).slice(0, 80)}`, detail: body };
+  if (req.label.startsWith("arbiter: report") && body) return { label: `${status} ${body.accepted ? "accepted" : "rejected"}${body.ruling ? `, ruling #${body.ruling.index}: canonical ${sid(body.ruling.canonical)}` : `, ruling #${body.index} pending`}`, detail: body };
   if (req.label.startsWith("createRoom") && body?.room_id) return { label: `${status} ${body.room_id}` };
   if (req.label.startsWith("send ") && body?.event_id) return { label: `${status} ${body.event_id}` };
   if (req.label.startsWith("keys/claim") && body) return { label: `${status} ${Object.values(body.one_time_keys ?? {}).reduce((n, d) => n + Object.keys(d).length, 0)} keys` };
@@ -141,7 +143,7 @@ function describeFed(method, url, body) {
   }
   if ((m = p.match(/\/federation\/v[12]\/(make_join|send_join|make_leave|send_leave|invite|get_missing_events|state|state_ids|event|backfill|event_auth)\b/)))
     return { label: `federation ${m[1]}`, pdus: [pdu(body?.event ?? body)].filter(Boolean) };
-  if (p.includes("/fermion.v1/rooms/")) return { label: `federation arbiter ${p.endsWith("/commits") ? "report commit" : "rulings"}`, arbiter: true };
+  if (p.includes("fermion.v1/rooms/")) return { label: `federation arbiter ${p.endsWith("/commits") ? `report commit ${sid(body?.event_id)} on ${sid(body?.base)}` : "rulings"}`, arbiter: true };
   if (p.includes("/user/devices/") || p.includes("/user/keys/")) return { label: `federation ${p.split("/federation/v1/")[1]?.split("?")[0]}` };
   if (p.includes("/key/v2/server")) return { label: "federation server keys", quiet: true };
   if (p.includes("/federation/v1/version")) return { label: "federation version", quiet: true };

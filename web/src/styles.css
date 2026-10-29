@@ -63,6 +63,12 @@ marker path { fill: var(--fg); }
 .node.epoch.fork rect { stroke: var(--warn); }
 .node.epoch.tainted rect, .node.epoch.refused rect { stroke: #e05252; stroke-dasharray: 3 2; }
 .node.epoch.past rect, .node.epoch.forgotten rect { opacity: .6; }
+.node.epoch.ruled rect { stroke: #4caf50; }
+.node.ruling.accepted rect { stroke: #4caf50; }
+.node.ruling.rejected rect { stroke: #e05252; stroke-dasharray: 3 2; opacity: .7; }
+.node.ruling.unanswered rect { stroke: var(--dim); stroke-dasharray: 3 2; }
+.node.ruling.genesis rect { opacity: .6; }
+.edge.resolves { stroke-dasharray: 4 3; }
 .j-key { color: #8ab4f8; }
 .j-str { color: #a8d08d; }
 .j-num { color: #f2b56b; }
@@ -70,7 +76,8 @@ marker path { fill: var(--fg); }
 .edge { stroke: var(--dim); stroke-width: 1; fill: none; }
 .sedge { stroke: #e05252; stroke-width: 1; fill: none; opacity: .8; }
 .sedge.missing { stroke-dasharray: 3 2; }
-.caption .key { float: right; }
+.caption:has(.key) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.caption .key { margin-left: auto; }
 .caption .key svg { vertical-align: middle; overflow: visible; }
 .caption .key text { font-size: 10px; fill: var(--dim); }
 .arrowhead { fill: var(--dim); }

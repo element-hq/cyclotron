@@ -128,6 +128,7 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                 <div className="caption">
                     {nodes.length} epochs · at MLS epoch {mls.epoch} · current {mls.epochs.current.slice(0, 8)}
                     {mls.epochs.siblings.length ? ` · ${mls.epochs.siblings.length} fork${mls.epochs.siblings.length === 1 ? "" : "s"} open` : ""}
+                    {mls.epochs.ruling ? ` · ruling #${mls.epochs.ruling[0]} says ${mls.epochs.ruling[1].slice(0, 9)}` : ""}
                 </div>
                 <div className="dagscroll">
                     <svg width={width} height={height}>
@@ -146,7 +147,7 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                                 <g
                                     key={n.id}
                                     transform={`translate(${p.x},${p.y})`}
-                                    className={`node epoch ${n.status} ${n.id === selectedId ? "selected" : ""}`}
+                                    className={`node epoch ${n.status} ${n.commit && n.commit === mls.epochs.ruling?.[1] ? "ruled" : ""} ${n.id === selectedId ? "selected" : ""}`}
                                     onClick={() => setPinned(n.id === pinned ? undefined : n.id)}
                                     onMouseEnter={() => setHover(n.id)}
                                     onMouseLeave={() => setHover((h) => (h === n.id ? undefined : h))}
