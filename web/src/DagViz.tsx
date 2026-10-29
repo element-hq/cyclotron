@@ -14,15 +14,18 @@ const prev = (e: Pdu) => e.prev_events ?? [];
 const prevState = (e: Pdu) => e.prev_state_events ?? [];
 /** A cubic spline from the bottom of node a to the top of node b, both w by h. */
 export const spline = (a: { x: number; y: number }, b: { x: number; y: number }, w: number, h: number, dx = 0) => {
-    const x1 = a.x + w / 2 + dx, y1 = a.y + h, x2 = b.x + w / 2 + dx, y2 = b.y;
+    // The path starts 7px below the parent: the arrowhead (8px, base at the
+    // path start, tip towards the parent) then touches the node, and the
+    // curve leaves its base vertically.
+    const x1 = a.x + w / 2 + dx, y1 = a.y + h + 7, x2 = b.x + w / 2 + dx, y2 = b.y;
     const m = (y1 + y2) / 2;
     return `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`;
 };
-/** Arrowhead markers: `arrow` for prev edges, `sarrow` (red) for state edges; placed at the path start, pointing at the parent. */
+/** Arrowhead markers: `arrow` for prev edges, `sarrow` (red) for state edges; placed at the path start, base on the path, tip pointing at the parent. */
 export const Arrowheads = () => (
     <defs>
-        <marker id="arrow" viewBox="0 0 8 8" refX={8} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="arrowhead" /></marker>
-        <marker id="sarrow" viewBox="0 0 8 8" refX={8} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="sarrowhead" /></marker>
+        <marker id="arrow" viewBox="0 0 8 8" refX={0} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="arrowhead" /></marker>
+        <marker id="sarrow" viewBox="0 0 8 8" refX={0} refY={4} markerWidth={7} markerHeight={7} orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" className="sarrowhead" /></marker>
     </defs>
 );
 
@@ -85,7 +88,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                             // one to an event this pane does not hold becomes a dashed stub.
                             ...prevState(e).map((p) => {
                                 const a = layout.pos.get(p);
-                                if (!a) return <path key={`s${p}-${e.event_id}`} d={`M${b.x + W / 2 + 8},${b.y} L${b.x + W / 2 + 8},${b.y - 14}`} className="sedge missing" markerEnd="url(#sarrow)"><title>prev_state_events {p}: not held by this pane</title></path>;
+                                if (!a) return <path key={`s${p}-${e.event_id}`} d={`M${b.x + W / 2 + 8},${b.y} L${b.x + W / 2 + 8},${b.y - 10}`} className="sedge missing" markerEnd="url(#sarrow)"><title>prev_state_events {p}: not held by this pane</title></path>;
                                 return <path key={`s${p}-${e.event_id}`} d={spline(a, b, W, H, 8)} className="sedge" markerStart="url(#sarrow)" />;
                             }),
                         ];
