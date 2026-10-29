@@ -1,0 +1,7 @@
+# Development override: build the playground image here and mount the tap,
+# the built shell and the client bundles so edits need no image rebuild.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+services:
+  tap:
+    build: .
+    volumes: ["./clients:/app/clients:ro", "./tap:/app/tap:ro", "./web/dist:/app/web/dist:ro"]
