@@ -231,8 +231,13 @@ async function proxy(req, res, { from, to, hs, federation }) {
   up.end(body);
 }
 
+// Each client port also serves the client page, so every pane has its own
+// origin (its own localStorage and IndexedDB) instead of sharing the shell's.
 for (const n of SERVERS) {
-  http.createServer((req, res) => proxy(req, res, { from: USERS[n], to: `synapse${hsOf(n)}`, hs: upstream(n) }))
+  http.createServer((req, res) => {
+    if (req.url.startsWith("/clients/")) return serveFile(res, path.normalize(path.join(CLIENTS, req.url.slice("/clients/".length).split("?")[0])));
+    proxy(req, res, { from: USERS[n], to: `synapse${hsOf(n)}`, hs: upstream(n) });
+  })
     .listen(8080 + n, () => console.log(`client API synapse${n} on :${8080 + n}`));
 }
 

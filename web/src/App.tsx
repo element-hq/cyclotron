@@ -134,7 +134,7 @@ export function App() {
                             <iframe
                                 ref={(el) => { frames.current[u.user] = el; }}
                                 title={u.user}
-                                src={`/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&server=${u.server}&peers=${users.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
+                                src={`http://${location.hostname}:${HOST_PORT(u.port)}/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&server=${u.server}&peers=${users.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
                             />
                         </Pane>
                     ))}
