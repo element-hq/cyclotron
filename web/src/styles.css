@@ -70,6 +70,10 @@ marker path { fill: var(--fg); }
 .edge { stroke: var(--dim); stroke-width: 1; fill: none; }
 .sedge { stroke: #e05252; stroke-width: 1; fill: none; opacity: .8; }
 .sedge.missing { stroke-dasharray: 3 2; }
+.caption .key { float: right; font-size: 11px; color: var(--dim); }
+.caption .key i { display: inline-block; width: 18px; border-top: 2px solid var(--dim); vertical-align: middle; margin: 0 4px 0 10px; }
+.caption .key i.k-state { border-color: #e05252; }
+.caption .key i.missing { border-top-style: dashed; }
 .arrowhead { fill: var(--dim); }
 .sarrowhead { fill: #e05252; }
 .node rect { fill: #262a34; stroke: var(--line); }

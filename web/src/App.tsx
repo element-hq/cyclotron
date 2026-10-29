@@ -142,9 +142,9 @@ export function App() {
                                     <button type="button" className={`partition ${partitioned.includes(u.server) ? "on" : ""}`} title={`${partitioned.includes(u.server) ? "reconnect" : "cut off"} ${u.server}'s federation`} onClick={() => togglePartition(u.server)}>
                                         {partitioned.includes(u.server) ? "heal" : "partition"}
                                     </button>
-                                    <span className="status">
+                                    <span className="status" title="status · membership as the SDK sees it · the joined members this client's own state resolution of its DAG yields">
                                         {r?.status ?? "booting"}{r?.membership ? ` · ${r.membership}` : ""}
-                                        {r?.resolved?.length ? ` · resolves ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}
+                                        {r?.resolved?.length ? ` · resolved members: ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}
                                     </span>
                                     <span className="spacer" />
                                     {(["dag", "epochs", "mls", "server"] as VizMode[]).map((m) => (
