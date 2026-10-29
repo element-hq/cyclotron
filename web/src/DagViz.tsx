@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Resizable } from "re-resizable";
+import { Json } from "./Json";
 import type { Pdu } from "./types";
 
 const W = 118;
@@ -12,7 +14,7 @@ const prev = (e: Pdu) => e.prev_events ?? [];
 
 /** Lay a room DAG out by depth (longest path from the create event) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
-    const [hover, setHover] = useState<Pdu>();
+    const [selectedId, setSelectedId] = useState<string>();
     const layout = useMemo(() => {
         const byId = new Map(events.map((e) => [e.event_id, e]));
         const depth = new Map<string, number>();
@@ -47,8 +49,10 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
     if (!events.length) return <div className="empty">{title}: no room yet</div>;
     const width = layout.maxCols * (W + GX) + GX;
     const height = layout.layers * (H + GY) + GY;
+    const selected = events.find((e) => e.event_id === selectedId);
     return (
         <div className="dagwrap">
+            <div className="dagmain">
             <div className="caption">{title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}</div>
             <div className="dagscroll">
                 <svg width={width} height={height}>
@@ -63,9 +67,9 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                     {events.map((e) => {
                         const p = layout.pos.get(e.event_id)!;
                         const isState = e.state_key !== undefined;
-                        const cls = `node ${isState ? "state" : "msg"} ${layout.current.has(e.event_id) ? "current" : ""} ${layout.heads.includes(e.event_id) ? "head" : ""} ${e.type.includes("commit") ? "commit" : ""}`;
+                        const cls = `node ${isState ? "state" : "msg"} ${layout.current.has(e.event_id) ? "current" : ""} ${layout.heads.includes(e.event_id) ? "head" : ""} ${e.type.includes("commit") ? "commit" : ""} ${e.event_id === selectedId ? "selected" : ""}`;
                         return (
-                            <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onMouseEnter={() => setHover(e)} onMouseLeave={() => setHover(undefined)}>
+                            <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onClick={() => setSelectedId(e.event_id === selectedId ? undefined : e.event_id)}>
                                 <rect width={W} height={H} rx={5} />
                                 <text x={6} y={13} className="t">{short(e.type)}{e.type === "m.room.member" ? ` ${e.content?.membership ?? ""}` : ""}</text>
                                 <text x={6} y={25} className="s">{who(e.sender)}{isState && e.state_key && e.type === "m.room.member" ? ` → ${who(e.state_key)}` : ""}</text>
@@ -74,7 +78,15 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                     })}
                 </svg>
             </div>
-            {hover && <pre className="tip">{JSON.stringify(hover, null, 1).slice(0, 900)}</pre>}
+            </div>
+            {selected && (
+                <Resizable className="detail" defaultSize={{ width: 360, height: "100%" }} minWidth={200} enable={{ left: true }}>
+                    <div className="hop">
+                        <div className="caption">{short(selected.type)} · click the node again to close</div>
+                        <Json text={JSON.stringify(selected)} />
+                    </div>
+                </Resizable>
+            )}
         </div>
     );
 }

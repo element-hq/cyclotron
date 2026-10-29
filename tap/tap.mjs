@@ -36,7 +36,7 @@ function emit(ev) {
   ev.id = ++seq;
   ev.t = Date.now();
   buffer.push(ev);
-  if (buffer.length > 5000) buffer.shift();
+  if (buffer.length > 3000) buffer.shift();
   const line = `id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`;
   for (const res of subscribers) res.write(line);
 }
@@ -153,6 +153,21 @@ function describeFedRes(req, status, body) {
 }
 
 // ---- proxying ------------------------------------------------------------
+const BODY_CAP = 48 * 1024;
+/** A body as text for the detail panel, cut at BODY_CAP. */
+function clip(buf) {
+  if (!buf || buf.length === 0) return undefined;
+  const text = buf.toString("utf8", 0, Math.min(buf.length, BODY_CAP));
+  return buf.length > BODY_CAP ? `${text}\n… (${buf.length - BODY_CAP} more bytes)` : text;
+}
+const SHOWN_HEADERS = ["content-type", "authorization", "content-length", "user-agent", "host"];
+/** The headers worth showing, with bearer tokens and X-Matrix signatures shortened. */
+function pick(headers) {
+  const out = {};
+  for (const h of SHOWN_HEADERS) if (headers[h]) out[h] = String(headers[h]).replace(/(Bearer |sig=")([^",]{8})[^",]*/, "$1$2…");
+  return out;
+}
+
 function readBody(stream) {
   return new Promise((resolve) => {
     const chunks = [];
@@ -175,7 +190,7 @@ async function proxy(req, res, { from, to, hs, federation }) {
     if (m) from = m[1];
   }
   const d = federation ? describeFed(req.method, url, parsed) : describeReq(req.method, url, parsed);
-  const reqEv = { kind: "req", from, to, method: req.method, path: url.pathname, ...d };
+  const reqEv = { kind: "req", from, to, method: req.method, path: url.pathname + url.search, ...d, headers: pick(req.headers), body: clip(body) };
   emit(reqEv);
 
   const headers = { ...req.headers, host: `${hs.host}:${hs.port}` };
@@ -188,7 +203,7 @@ async function proxy(req, res, { from, to, hs, federation }) {
       reqEv.from = tokens.get(rparsed.access_token);
     }
     const rd = federation ? describeFedRes(reqEv, ur.statusCode, rparsed) : describeRes(reqEv, ur.statusCode, rparsed);
-    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, ...rd });
+    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, ...rd, headers: pick(ur.headers), body: clip(rbody), ms: Date.now() - reqEv.t });
     const h = { ...ur.headers };
     delete h["content-length"]; delete h["transfer-encoding"]; delete h["content-encoding"];
     h["content-length"] = rbody.length;

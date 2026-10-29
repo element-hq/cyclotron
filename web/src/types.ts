@@ -18,6 +18,9 @@ export interface TapEvent {
     pdus?: Pdu[];
     toDevice?: { type: string; sender: string }[];
     detail?: unknown;
+    headers?: Record<string, string>;
+    body?: string;
+    ms?: number;
 }
 
 export interface Pdu {

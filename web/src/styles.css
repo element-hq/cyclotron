@@ -1,9 +1,9 @@
 :root { --bg: #15171c; --fg: #e6e8ee; --dim: #8b90a0; --line: #2d313c; --client: #2a78d6; --server: #eb6834; --ok: #1baf7a; --warn: #eda100; --pane: #1b1e25; }
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif; }
 .app { display: flex; flex-direction: column; height: 100%; }
-.top { height: 42vh; min-height: 120px; resize: vertical; overflow: hidden; display: flex; flex-direction: column; border-bottom: 2px solid var(--line); }
+.top { overflow: hidden; display: flex !important; flex-direction: column; border-bottom: 2px solid var(--line); flex: none; }
 .bar { display: flex; gap: 10px; align-items: center; padding: 4px 8px; background: var(--pane); border-bottom: 1px solid var(--line); flex: none; }
 .bar .spacer { flex: 1; }
 .bar .status { color: var(--dim); }
@@ -13,9 +13,18 @@ button, select { background: #262a34; color: var(--fg); border: 1px solid var(--
 .story { padding: 6px 14px; overflow: auto; max-height: 45%; border-bottom: 1px solid var(--line); flex: none; }
 .story h1 { font-size: 16px; margin: 4px 0; }
 .story h1 small { color: var(--dim); font-weight: normal; margin-left: 8px; }
-.story p { margin: 4px 0; max-width: 1100px; }
+.story p { margin: 4px 0; }
 .seq { flex: 1; min-height: 0; }
-.seqwrap { height: 100%; display: flex; flex-direction: column; position: relative; }
+.seqwrap { height: 100%; display: flex; flex-direction: row; min-height: 0; }
+.seqdiagram { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.detail { border-left: 2px solid var(--line); overflow: auto !important; background: var(--pane); flex: none; }
+.hop { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.hop pre { margin: 2px 0; white-space: pre-wrap; word-break: break-all; font-size: 11px; }
+.hop .line { color: var(--fg); font-weight: 600; }
+.hop .headers { color: var(--dim); }
+.hop .body { overflow: visible; }
+.arrow.selected .rowbg { fill: #2a3550; }
+.arrow { cursor: pointer; }
 .seqhead { flex: none; }
 .seqscroll { flex: 1; overflow: auto; }
 .lane { fill: #262a34; stroke: var(--line); }
@@ -34,13 +43,22 @@ button, select { background: #262a34; color: var(--fg); border: 1px solid var(--
 .arrow:hover .rowbg { fill: #262a34; }
 marker path { fill: var(--fg); }
 .body { flex: 1; display: flex; min-height: 0; }
-.clients { width: 50%; min-width: 200px; resize: horizontal; overflow: hidden; display: flex; flex-direction: column; border-right: 2px solid var(--line); }
+.clients { overflow: hidden; display: flex !important; flex-direction: column; border-right: 2px solid var(--line); flex: none; }
 .vizes { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.pane { flex: 1; min-height: 80px; border-bottom: 2px solid var(--line); display: flex; flex-direction: column; overflow: hidden; resize: vertical; }
+.pane { border-bottom: 2px solid var(--line); display: flex !important; flex-direction: column; overflow: hidden; flex: none; }
+.pane.last { flex: 1; min-height: 60px; }
 .pane.client iframe { flex: 1; border: 0; width: 100%; background: #111; }
 .vizbody { flex: 1; overflow: auto; position: relative; }
 .empty, .caption { color: var(--dim); padding: 6px 8px; }
+.dagwrap { display: flex; height: 100%; min-height: 0; }
+.dagmain { flex: 1; min-width: 0; overflow: auto; }
 .dagscroll { overflow: auto; }
+.node { cursor: pointer; }
+.node.selected rect { stroke: var(--warn); stroke-width: 2; }
+.j-key { color: #8ab4f8; }
+.j-str { color: #a8d08d; }
+.j-num { color: #f2b56b; }
+.j-lit { color: #d7a7f7; }
 .edge { stroke: var(--dim); stroke-width: 1; }
 .node rect { fill: #262a34; stroke: var(--line); }
 .node.state rect { stroke: var(--client); }

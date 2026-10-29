@@ -1,4 +1,6 @@
+import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { Resizable } from "re-resizable";
 import { Boundary } from "./Boundary";
 import { DagViz } from "./DagViz";
 import { MlsViz } from "./MlsViz";
@@ -37,7 +39,11 @@ export function App() {
                 setUsers(ev.users ?? []);
                 return;
             }
-            setEvents((prev) => (prev.length > 3000 ? [...prev.slice(-2000), ev] : [...prev, ev]));
+            setEvents((prev) => {
+                // The stream replays its buffer on reconnect: never append a hop twice.
+                if (prev.some((p) => p.id === ev.id && p.t === ev.t)) return prev;
+                return prev.length > 3000 ? [...prev.slice(-2000), ev] : [...prev, ev];
+            });
         };
         return () => es.close();
     }, []);
@@ -80,7 +86,7 @@ export function App() {
 
     return (
         <div className="app">
-            <header className="top">
+            <Resizable className="top" defaultSize={{ width: "100%", height: "42vh" }} minHeight={120} enable={{ bottom: true }}>
                 <div className="bar">
                     <strong>Cyclotron</strong>
                     <label>
@@ -103,25 +109,25 @@ export function App() {
                 <div className="seq">
                     <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} /></Boundary>
                 </div>
-            </header>
+            </Resizable>
             <div className="body">
-                <div className="clients">
-                    {users.map((u) => (
-                        <section className="pane client" key={u.user}>
+                <Resizable className="clients" defaultSize={{ width: "50%", height: "100%" }} minWidth={200} enable={{ right: true }}>
+                    {users.map((u, i) => (
+                        <Pane key={u.user} last={i === users.length - 1} className="client">
                             <iframe
                                 ref={(el) => { frames.current[u.user] = el; }}
                                 title={u.user}
                                 src={`/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&server=${u.server}&peers=${users.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
                             />
-                        </section>
+                        </Pane>
                     ))}
-                </div>
+                </Resizable>
                 <div className="vizes">
-                    {users.map((u) => {
+                    {users.map((u, i) => {
                         const mode = modes[u.user] ?? "dag";
                         const r = reports[u.user];
                         return (
-                            <section className="pane viz" key={u.user}>
+                            <Pane key={u.user} last={i === users.length - 1} className="viz">
                                 <div className="bar">
                                     <strong>{u.user}</strong> @ {u.server}
                                     <span className="status">
@@ -142,11 +148,21 @@ export function App() {
                                     {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} />}
                                     </Boundary>
                                 </div>
-                            </section>
+                            </Pane>
                         );
                     })}
                 </div>
             </div>
         </div>
+    );
+}
+
+/** A stacked pane: resizable from its bottom edge, except the last, which fills what is left. */
+function Pane({ last, className, children }: { last: boolean; className: string; children: React.ReactNode }) {
+    if (last) return <section className={`pane ${className} last`}>{children}</section>;
+    return (
+        <Resizable as="section" className={`pane ${className}`} defaultSize={{ width: "100%", height: "33%" }} minHeight={60} enable={{ bottom: true }}>
+            {children}
+        </Resizable>
     );
 }
