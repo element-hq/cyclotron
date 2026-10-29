@@ -14,7 +14,10 @@ const prev = (e: Pdu) => e.prev_events ?? [];
 
 /** Lay a room DAG out by depth (longest path from the create event) and draw it. */
 export function DagViz({ events, state, title }: { events: Pdu[]; state?: [string, string, string][]; title: string }) {
-    const [selectedId, setSelectedId] = useState<string>();
+    // Hovering previews a node in the pane; clicking pins it until clicked again.
+    const [pinnedId, setPinnedId] = useState<string>();
+    const [hoverId, setHoverId] = useState<string>();
+    const selectedId = pinnedId ?? hoverId;
     const layout = useMemo(() => {
         const byId = new Map(events.map((e) => [e.event_id, e]));
         const depth = new Map<string, number>();
@@ -69,7 +72,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
                         const isState = e.state_key !== undefined;
                         const cls = `node ${isState ? "state" : "msg"} ${layout.current.has(e.event_id) ? "current" : ""} ${layout.heads.includes(e.event_id) ? "head" : ""} ${e.type.includes("commit") ? "commit" : ""} ${e.event_id === selectedId ? "selected" : ""}`;
                         return (
-                            <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onClick={() => setSelectedId(e.event_id === selectedId ? undefined : e.event_id)}>
+                            <g key={e.event_id} transform={`translate(${p.x},${p.y})`} className={cls} onClick={() => setPinnedId(e.event_id === pinnedId ? undefined : e.event_id)} onMouseEnter={() => setHoverId(e.event_id)} onMouseLeave={() => setHoverId((h) => (h === e.event_id ? undefined : h))}>
                                 <rect width={W} height={H} rx={5} />
                                 <text x={6} y={13} className="t">{short(e.type)}{e.type === "m.room.member" ? ` ${e.content?.membership ?? ""}` : ""}</text>
                                 <text x={6} y={25} className="s">{who(e.sender)}{isState && e.state_key && e.type === "m.room.member" ? ` → ${who(e.state_key)}` : ""}</text>
@@ -82,7 +85,7 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             {selected && (
                 <Resizable className="detail" defaultSize={{ width: 360, height: "100%" }} minWidth={200} enable={{ left: true }}>
                     <div className="hop">
-                        <div className="caption">{short(selected.type)} · click the node again to close</div>
+                        <div className="caption">{short(selected.type)} · {pinnedId ? "click the node again to close" : "hovering; click the node to pin"}</div>
                         <Json text={JSON.stringify(selected)} />
                     </div>
                 </Resizable>

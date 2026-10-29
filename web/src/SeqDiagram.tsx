@@ -10,7 +10,10 @@ const TOP = 28;
 /** A live sequence diagram of the tap's events, one row per hop; clicking a row opens it beside. */
 export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; showQuiet: boolean; lanes: string[] }) {
     const rows = useMemo(() => events.filter((e) => showQuiet || !e.quiet), [events, showQuiet]);
-    const [selectedId, setSelectedId] = useState<number>();
+    // Hovering previews a hop in the panel; clicking pins it until clicked again.
+    const [pinnedId, setPinnedId] = useState<number>();
+    const [hoverId, setHoverId] = useState<number>();
+    const selectedId = pinnedId ?? hoverId;
     const scroller = useRef<HTMLDivElement>(null);
     const [follow, setFollow] = useState(true);
     useEffect(() => {
@@ -62,7 +65,7 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
                             const mid = (x1 + x2) / 2;
                             const cls = `arrow ${e.kind}${e.status && e.status >= 400 ? " err" : ""}${e.arbiter ? " arbiter" : ""}${related.has(e.id) ? " selected" : ""}`;
                             return (
-                                <g key={`${e.id}-${e.t}`} className={cls} onClick={() => setSelectedId(e.id === selectedId ? undefined : e.id)}>
+                                <g key={`${e.id}-${e.t}`} className={cls} onClick={() => setPinnedId(e.id === pinnedId ? undefined : e.id)} onMouseEnter={() => setHoverId(e.id)} onMouseLeave={() => setHoverId((h) => (h === e.id ? undefined : h))}>
                                     <rect x={0} y={y - 10} width={width} height={ROW} className="rowbg" />
                                     <text x={4} y={y + 4} className="ts">+{((e.t - t0) / 1000).toFixed(2)}s</text>
                                     {x1 === x2 ? (
@@ -85,11 +88,12 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
             <Resizable className="detail" defaultSize={{ width: 480, height: "100%" }} minWidth={240} enable={{ left: true }}>
                 {pair ? (
                     <>
+                        {pinnedId === undefined && <div className="caption">hovering; click the hop to pin</div>}
                         <Hop title="request" e={pair.req} />
                         <Hop title="response" e={pair.res} />
                     </>
                 ) : (
-                    <div className="empty">Click a hop to see the request and its response here.</div>
+                    <div className="empty">Hover a hop to see the request and its response here; click to pin it.</div>
                 )}
             </Resizable>
         </div>
