@@ -69,6 +69,21 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
             child.parents = [b64hex(ev.content.base), ...(ev.content.resolves ?? []).map(b64hex)];
             for (const p of child.parents) node(p);
         }
+        // A commit from before we joined the group (or whose epoch we
+        // retired) names a base we never held. Its number still places it:
+        // the only epoch numbered one less is that base, so draw the chain
+        // through it instead of a dangling placeholder.
+        const byNumber = new Map<number, EpochNode[]>();
+        for (const n of byId.values()) if (n.number != null) byNumber.set(n.number, [...(byNumber.get(n.number) ?? []), n]);
+        for (const n of byId.values())
+            n.parents = n.parents.map((p) => {
+                const ph = byId.get(p);
+                if (!ph || ph.status !== "forgotten" || ph.commit || n.number == null) return p;
+                const cands = byNumber.get(n.number - 1) ?? [];
+                if (cands.length !== 1 || cands[0] === n) return p;
+                byId.delete(p);
+                return cands[0].id;
+            });
         return [...byId.values()];
     }, [mls, events]);
 
