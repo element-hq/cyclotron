@@ -55,6 +55,10 @@ marker path { fill: var(--fg); }
 .dagscroll { overflow: auto; }
 .node { cursor: pointer; }
 .node.selected rect { stroke: var(--warn); stroke-width: 2; }
+.node.epoch.current rect { fill: #1f3350; stroke: var(--client); }
+.node.epoch.fork rect { stroke: var(--warn); }
+.node.epoch.tainted rect, .node.epoch.refused rect { stroke: #e05252; stroke-dasharray: 3 2; }
+.node.epoch.past rect, .node.epoch.forgotten rect { opacity: .6; }
 .j-key { color: #8ab4f8; }
 .j-str { color: #a8d08d; }
 .j-num { color: #f2b56b; }

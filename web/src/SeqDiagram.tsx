@@ -62,7 +62,12 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
                             const x1 = x(e.from);
                             const x2 = x(e.to);
                             const dir = x2 >= x1 ? 1 : -1;
-                            const mid = (x1 + x2) / 2;
+                            // Centre the label on the arrow unless it would spill
+                            // past the arrow's left end; then start it there.
+                            const left = Math.min(x1, x2);
+                            const spills = e.label.length * 5.6 > Math.abs(x2 - x1) - 8;
+                            const mid = spills ? left + 4 : (x1 + x2) / 2;
+                            const anchor = spills ? "start" : "middle";
                             const cls = `arrow ${e.kind}${e.status && e.status >= 400 ? " err" : ""}${e.arbiter ? " arbiter" : ""}${related.has(e.id) ? " selected" : ""}`;
                             return (
                                 <g key={`${e.id}-${e.t}`} className={cls} onClick={() => setPinnedId(e.id === pinnedId ? undefined : e.id)} onMouseEnter={() => setHoverId(e.id)} onMouseLeave={() => setHoverId((h) => (h === e.id ? undefined : h))}>
@@ -73,7 +78,7 @@ export function SeqDiagram({ events, showQuiet, lanes }: { events: TapEvent[]; s
                                     ) : (
                                         <line x1={x1} y1={y} x2={x2 - dir * 6} y2={y} markerEnd="url(#head)" />
                                     )}
-                                    <text x={mid} y={y - 3} textAnchor="middle" className="label">{e.label}</text>
+                                    <text x={mid} y={y - 3} textAnchor={anchor} className="label">{e.label}</text>
                                 </g>
                             );
                         })}

@@ -71,7 +71,12 @@ function describeReq(method, url, body) {
     return { label: `keys/claim ${counts || "nothing"}` };
   }
   if (p.includes("/keys/query")) return { label: `keys/query ${Object.keys(body?.device_keys ?? {}).join(", ")}` };
-  if (p.includes("/keys/upload")) return { label: `keys/upload ${Object.keys(body?.one_time_keys ?? {}).length} OTKs${body?.device_keys ? " + device keys" : ""}` };
+  if (p.includes("/keys/upload")) {
+    const otks = Object.keys(body?.one_time_keys ?? {}).length;
+    // The SDK re-checks its key counts with an empty upload; that is noise.
+    const noop = otks === 0 && !body?.device_keys && !body?.fallback_keys;
+    return { label: `keys/upload ${otks} OTKs${body?.device_keys ? " + device keys" : ""}${body?.fallback_keys ? " + fallback" : ""}`, quiet: noop };
+  }
   if (p.includes("/keys/signatures/upload")) return { label: "keys/signatures/upload" };
   if (p.includes("/keys/device_signing/upload")) return { label: "cross-signing keys upload" };
   if (p.includes("/room_keys")) return { label: "key backup", quiet: true };

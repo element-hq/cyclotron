@@ -32,7 +32,7 @@ export interface Pdu {
     prev_state_events?: string[];
     auth_events?: string[];
     depth?: number;
-    content?: { membership?: string };
+    content?: { membership?: string; epoch?: number; base?: string; resolves?: string[] };
 }
 
 /** What a client pane reports about itself (posted from its iframe). */
@@ -52,6 +52,10 @@ export interface ClientReport {
 
 export interface MlsExport {
     epoch: number;
-    epochs: { current: string; siblings: string[]; past: string[]; tainted: string[]; refused: string[]; ruling?: [number, string] };
+    epochs: {
+        current: string; siblings: string[]; past: string[]; tainted: string[]; refused: string[]; ruling?: [number, string];
+        /** Which commit (event id, or the room id for genesis) started each recent epoch. */
+        started?: { epoch: string; author: string; name: string }[];
+    };
     leaves: { index: number; user: string; device: string }[];
 }

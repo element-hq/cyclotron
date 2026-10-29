@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Resizable } from "re-resizable";
 import { Boundary } from "./Boundary";
 import { DagViz } from "./DagViz";
+import { EpochViz } from "./EpochViz";
 import { MlsViz } from "./MlsViz";
 import { SeqDiagram } from "./SeqDiagram";
 import { ServerViz } from "./ServerViz";
@@ -14,7 +15,7 @@ type User = { user: string; server: string; port: number };
 const HOST_PORT = (port: number) => port + 500;
 const ARCHES: Arch[] = ["photon", "boson", "lepton"];
 
-type VizMode = "dag" | "mls" | "server";
+type VizMode = "dag" | "epochs" | "mls" | "server";
 
 export function App() {
     const [arch, setArch] = useState<Arch>((localStorage.getItem("arch") as Arch) || "boson");
@@ -135,15 +136,16 @@ export function App() {
                                         {r?.resolved?.length ? ` · resolves ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}
                                     </span>
                                     <span className="spacer" />
-                                    {(["dag", "mls", "server"] as VizMode[]).map((m) => (
+                                    {(["dag", "epochs", "mls", "server"] as VizMode[]).map((m) => (
                                         <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => setModes((p) => ({ ...p, [u.user]: m }))}>
-                                            {m === "dag" ? "room DAG" : m === "mls" ? "MLS" : u.server}
+                                            {m === "dag" ? "room DAG" : m === "epochs" ? "epochs" : m === "mls" ? "MLS tree" : u.server}
                                         </button>
                                     ))}
                                 </div>
                                 <div className="vizbody">
                                     <Boundary name={`${u.user} ${mode}`}>
                                     {mode === "dag" && <DagViz events={r?.dag?.events ?? []} state={r?.dag?.state} title={`${u.user}'s copy of the room`} />}
+                                    {mode === "epochs" && <EpochViz mls={r?.mls} events={r?.dag?.events ?? []} arch={arch} />}
                                     {mode === "mls" && <MlsViz mls={r?.mls} arch={arch} />}
                                     {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} />}
                                     </Boundary>
