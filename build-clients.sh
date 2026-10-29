@@ -24,7 +24,15 @@ for arch in "$@"; do
   (
     cd "$dir"
     sed -i.bak "s/^  features: .*/  features: $feats/" ubrn.config.yaml && rm -f ubrn.config.yaml.bak
-    [ -n "${SKIP_WASM:-}" ] || "$script"
+    # The generated bindings are cached per world, so a page-only change
+    # (SKIP_WASM) needs no wasm rebuild even when another world built last.
+    cache=".generated-$arch"
+    if [ -n "${SKIP_WASM:-}" ] && [ -d "$cache" ]; then
+      rm -rf src/generated && cp -R "$cache/generated" src/generated && cp "$cache/index.web.ts" src/index.web.ts
+    elif [ -z "${SKIP_WASM:-}" ]; then
+      "$script"
+      rm -rf "$cache" && mkdir -p "$cache" && cp -R src/generated "$cache/generated" && cp src/index.web.ts "$cache/index.web.ts"
+    fi
     rm -rf "$OUT/$arch"
     npx vite build --outDir "$OUT/$arch" --base "/clients/$arch/" --emptyOutDir
   )
