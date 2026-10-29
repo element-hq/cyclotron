@@ -78,7 +78,17 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="dagmain">
             <div className="caption">
                 {title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}
-                <span className="key"><i className="k-prev" /> prev_events <i className="k-state" /> prev_state_events <i className="k-state missing" /> not held</span>
+                <span className="key">
+                    <svg width={250} height={12}>
+                        <Arrowheads />
+                        <path d="M28,6 H10" className="edge" markerStart="url(#arrow)" />
+                        <path d="M106,6 H88" className="sedge" markerStart="url(#sarrow)" />
+                        <path d="M186,6 H168" className="sedge missing" markerStart="url(#sarrow)" />
+                        <text x={32} y={10}>prev</text>
+                        <text x={110} y={10}>prev_state</text>
+                        <text x={190} y={10}>not held</text>
+                    </svg>
+                </span>
             </div>
             <div className="dagscroll">
                 <svg width={width} height={height}>
