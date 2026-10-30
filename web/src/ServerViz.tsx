@@ -22,10 +22,10 @@ export function ServerViz({ server, events, arch }: { server: string; events: Ta
     }, [mine]);
     if (arch === "lepton") return <DagViz events={pdus} title={`${server}'s room DAG (from traffic)`} />;
     // The creator's server: commit reports name it as the arbiter.
-    if (arch === "boson" && mine.some((e) => e.kind === "req" && e.body?.includes(`"arbiter":"${server}"`))) return <ArbiterViz server={server} events={events} />;
+    const arbiter = arch === "boson" && mine.some((e) => e.kind === "req" && e.body?.includes(`"arbiter":"${server}"`));
     return (
         <div className="serverwrap">
-            <div className="caption">{server} holds no room: it relays opaque to-device messages{arch === "boson" ? " and, if it is the creator's server, arbitrates commits" : ""}.</div>
+            {arbiter ? <ArbiterViz server={server} events={events} /> : <div className="caption">{server} holds no room: it relays opaque to-device messages{arch === "boson" ? " and, if it is the creator's server, arbitrates commits" : ""}.</div>}
             <table>
                 <tbody>
                     {counts.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n}</td></tr>)}
