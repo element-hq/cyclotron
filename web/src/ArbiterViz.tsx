@@ -113,7 +113,7 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
                         {layout.genesis && (
                             <g transform={`translate(${GX},${GY})`} className="node ruling genesis">
                                 <rect width={W} height={H} rx={5} />
-                                <text x={6} y={13} className="t">genesis</text>
+                                <text x={6} y={13} className="t">{layout.genesis.startsWith("!") ? "genesis" : "earlier commit (not seen)"}</text>
                                 <text x={6} y={26} className="s">{layout.genesis.slice(0, 9)}</text>
                             </g>
                         )}
