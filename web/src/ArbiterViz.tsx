@@ -31,12 +31,15 @@ interface Ruling { index: number; canonical: string; commits: string[] }
 export function ArbiterViz({ server, events }: { server: string; events: TapEvent[] }) {
     const [pinned, setPinned] = useState<string>();
     const [hover, setHover] = useState<string>();
-    const { reports, rulings, head } = useMemo(() => {
+    const { reports, rulings, head, room } = useMemo(() => {
         const byReqId = new Map(events.filter((e) => e.kind === "res").map((e) => [e.reqId, e]));
         const reports = new Map<string, Report>();
         const rulings = new Map<number, Ruling>();
+        const isReport = (e: TapEvent) => e.kind === "req" && !!e.path?.includes("fermion.v1/rooms/") && e.path.endsWith("/commits");
+        // One room at a time: the one reported most recently.
+        const room = decodeURIComponent(events.filter(isReport).at(-1)?.path?.match(/rooms\/([^/]+)\/commits/)?.[1] ?? "");
         for (const e of events) {
-            if (e.kind !== "req" || !e.path?.includes("fermion.v1/rooms/") || !e.path.endsWith("/commits")) continue;
+            if (!isReport(e) || !e.path?.includes(encodeURIComponent(room)) && !e.path?.includes(room)) continue;
             let body: { arbiter?: string; base?: string; event_id?: string; resolves?: string[] } = {};
             try { body = JSON.parse(e.body ?? ""); } catch { continue; }
             if (body.arbiter !== server || !body.event_id || reports.has(body.event_id)) continue;
@@ -47,7 +50,7 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
             reports.set(body.event_id, { id: body.event_id, base: body.base ?? "", resolves: body.resolves ?? [], by: e.from, accepted: answer.accepted, index: answer.index, canonical: answer.ruling?.canonical, req: e, res });
         }
         const head = [...rulings.values()].sort((a, b) => b.index - a.index)[0]?.canonical;
-        return { reports: [...reports.values()], rulings: [...rulings.values()].sort((a, b) => a.index - b.index), head };
+        return { reports: [...reports.values()], rulings: [...rulings.values()].sort((a, b) => a.index - b.index), head, room };
     }, [events, server]);
 
     const layout = useMemo(() => {
@@ -93,7 +96,7 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
         <div className="dagwrap">
             <div className="dagmain">
                 <div className="caption">
-                    {server} arbitrates: {reports.length} commit{reports.length === 1 ? "" : "s"} reported, {rulings.length} ruling{rulings.length === 1 ? "" : "s"}
+                    {server} arbitrates {room.slice(0, 9)}: {reports.length} commit{reports.length === 1 ? "" : "s"} reported, {rulings.length} ruling{rulings.length === 1 ? "" : "s"}
                     {head ? ` · head ${head.slice(0, 9)}` : ""}
                 </div>
                 <div className="dagscroll">
