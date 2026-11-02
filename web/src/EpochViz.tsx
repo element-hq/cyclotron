@@ -86,6 +86,19 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                 byId.delete(p);
                 return cands[0].id;
             });
+        // A sequenced room is one chain: epoch N closes N-1, whatever a
+        // member that only ever holds the current epoch remembers of the
+        // names. Lay it out by number and drop what nothing links to.
+        if (mls.vanilla_mls) {
+            const byNo = new Map([...byId.values()].filter((n) => n.number != null).map((n) => [n.number!, n]));
+            for (const n of byId.values()) {
+                if (n.number == null) continue;
+                const prev = byNo.get(n.number - 1);
+                n.parents = prev ? [prev.id] : [];
+            }
+            const linked = new Set([...byId.values()].flatMap((n) => n.parents));
+            for (const [id, n] of byId) if (n.number == null && n.status === "forgotten" && !linked.has(id)) byId.delete(id);
+        }
         return [...byId.values()];
     }, [mls, events]);
 
