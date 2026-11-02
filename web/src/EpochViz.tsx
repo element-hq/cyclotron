@@ -51,7 +51,9 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
         const status = (id: string) =>
             id === e.current ? "current" : e.siblings.includes(id) ? "fork" : e.tainted.includes(id) ? "tainted" : e.past.includes(id) ? "past" : "forgotten";
         for (const id of [e.current, ...e.siblings, ...e.past, ...e.tainted]) node(id).status = status(id);
-        const startedBy = new Map((e.started ?? []).map((s) => [s.name, s]));
+        // Epochs are named by commit hash (or log entry); the opening event id
+        // is what links them to the DAG.
+        const startedBy = new Map((e.started ?? []).map((s) => [s.event_id ?? s.name, s]));
         for (const s of e.started ?? []) {
             const n = node(s.epoch);
             n.author = s.author;

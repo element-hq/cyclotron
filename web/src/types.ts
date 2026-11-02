@@ -56,8 +56,7 @@ export interface MlsExport {
     epoch: number;
     epochs: {
         current: string; siblings: string[]; past: string[]; tainted: string[]; refused: string[]; ruling?: [number, string];
-        /** Which commit (event id, or the room id for genesis) started each recent epoch. */
-        started?: { epoch: string; author: string; name: string }[];
+        started?: { epoch: string; author: string; name: string; event_id?: string | null }[];
     };
     leaves: { index: number; user: string; device: string }[];
 }
