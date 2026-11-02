@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Resizable } from "re-resizable";
-import { Json } from "./Json";
+import { Json, hl } from "./Json";
 import type { TapEvent } from "./types";
 
 const ROW = 22;
@@ -8,8 +8,17 @@ const LANE_W = 170;
 const TOP = 28;
 
 /** A live sequence diagram of the tap's events, one row per hop; clicking a row opens it beside. */
-export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { events: TapEvent[]; showQuiet: boolean; lanes: string[]; partitioned?: string[] }) {
-    const rows = useMemo(() => events.filter((e) => showQuiet || !e.quiet), [events, showQuiet]);
+export function SeqDiagram({ events, showQuiet, lanes, partitioned = [], q = "" }: { events: TapEvent[]; showQuiet: boolean; lanes: string[]; partitioned?: string[]; q?: string }) {
+    // A filter keeps the hops whose text (line, headers, body, pdus) has
+    // `q`, and the other half of each such exchange.
+    const rows = useMemo(() => {
+        const shown = events.filter((e) => showQuiet || !e.quiet);
+        if (!q) return shown;
+        const needle = q.toLowerCase();
+        const hit = new Set(events.filter((e) => JSON.stringify(e).toLowerCase().includes(needle)).map((e) => e.id));
+        const resOf = new Map(events.filter((e) => e.kind === "res" && e.reqId !== undefined).map((e) => [e.reqId!, e.id]));
+        return shown.filter((e) => hit.has(e.id) || (e.reqId !== undefined && hit.has(e.reqId)) || hit.has(resOf.get(e.id) ?? -1));
+    }, [events, showQuiet, q]);
     // Hovering previews a hop in the panel; clicking pins it until clicked again.
     const [pinnedId, setPinnedId] = useState<number>();
     const [hoverId, setHoverId] = useState<number>();
@@ -34,6 +43,10 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { eve
         ? { req: selected, res: events.find((e) => e.kind === "res" && e.reqId === selected.id) }
         : { req: events.find((e) => e.id === selected.reqId), res: selected });
     const related = new Set([pair?.req?.id, pair?.res?.id]);
+    const detail = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        detail.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
+    }, [q, pair?.req?.id, pair?.res?.id]);
 
     return (
         <div className="seqwrap">
@@ -78,7 +91,7 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { eve
                                     ) : (
                                         <line x1={x1} y1={y} x2={x2 - dir * 6} y2={y} markerEnd="url(#head)" />
                                     )}
-                                    <text x={mid} y={y - 3} textAnchor={anchor} className="label">{e.label}</text>
+                                    <text x={mid} y={y - 3} textAnchor={anchor} className="label">{hl(e.label, q, "tspan")}</text>
                                 </g>
                             );
                         })}
@@ -92,11 +105,11 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { eve
             </div>
             <Resizable className="detail" defaultSize={{ width: 480, height: "100%" }} minWidth={240} enable={{ left: true }}>
                 {pair ? (
-                    <>
+                    <div ref={detail}>
                         {pinnedId === undefined && <div className="caption">hovering; click the hop to pin</div>}
-                        <Hop title="request" e={pair.req} />
-                        <Hop title="response" e={pair.res} />
-                    </>
+                        <Hop title="request" e={pair.req} q={q} />
+                        <Hop title="response" e={pair.res} q={q} />
+                    </div>
                 ) : (
                     <div className="empty">Hover a hop to see the request and its response here; click to pin it.</div>
                 )}
@@ -106,17 +119,17 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [] }: { eve
 }
 
 /** One half of an exchange: its line, headers and body, pretty-printed when JSON. */
-function Hop({ title, e }: { title: string; e?: TapEvent }) {
+function Hop({ title, e, q }: { title: string; e?: TapEvent; q?: string }) {
     if (!e) return <div className="hop"><div className="caption">{title}: not yet</div></div>;
     const line = e.kind === "req" ? `${e.method} ${e.path}` : `${e.status}${e.ms !== undefined ? ` in ${e.ms} ms` : ""}`;
     return (
         <div className="hop">
             <div className="caption">{title} · {e.from} → {e.to}</div>
-            <pre className="line">{line}</pre>
+            <pre className="line">{hl(line, q)}</pre>
             {e.headers && Object.keys(e.headers).length > 0 && (
-                <pre className="headers">{Object.entries(e.headers).map(([k, v]) => `${k}: ${v}`).join("\n")}</pre>
+                <pre className="headers">{hl(Object.entries(e.headers).map(([k, v]) => `${k}: ${v}`).join("\n"), q)}</pre>
             )}
-            {e.body ? <Json text={e.body} /> : <pre className="json">(no body)</pre>}
+            {e.body ? <Json text={e.body} q={q} /> : <pre className="json">(no body)</pre>}
         </div>
     );
 }

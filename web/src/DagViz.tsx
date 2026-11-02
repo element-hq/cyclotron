@@ -78,28 +78,26 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
             <div className="dagmain">
             <div className="caption">
                 {title}: {events.length} events, {layout.heads.length} head{layout.heads.length === 1 ? "" : "s"}
-                <span className="key">
-                    <svg width={560} height={12}>
-                        <Arrowheads />
-                        <g className="node msg"><rect x={0} y={1} width={14} height={10} rx={2} /></g>
-                        <text x={18} y={10}>message</text>
-                        <g className="node state"><rect x={66} y={1} width={14} height={10} rx={2} /></g>
-                        <text x={84} y={10}>state</text>
-                        <g className="node state current"><rect x={116} y={1} width={14} height={10} rx={2} /></g>
-                        <text x={134} y={10}>current state</text>
-                        <g className="node commit"><rect x={204} y={1} width={14} height={10} rx={2} /></g>
-                        <text x={222} y={10}>commit</text>
-                        <g className="node msg head"><rect x={266} y={1} width={14} height={10} rx={2} /></g>
-                        <text x={284} y={10}>head</text>
-                        <path d="M330,6 H348" className="edge" markerStart="url(#arrow)" />
-                        <text x={352} y={10}>prev</text>
-                        <path d="M388,6 H406" className="sedge" markerStart="url(#sarrow)" />
-                        <text x={410} y={10}>prev_state</text>
-                        <path d="M472,6 H490" className="sedge missing" markerStart="url(#sarrow)" />
-                        <text x={494} y={10}>not held</text>
-                    </svg>
-                </span>
             </div>
+            <svg className="dagkey" width={90} height={8 * 16}>
+                <Arrowheads />
+                    <g className="node msg"><rect x={0} y={1} width={14} height={10} rx={2} /></g>
+                    <text x={18} y={10}>message</text>
+                    <g className="node state"><rect x={0} y={17} width={14} height={10} rx={2} /></g>
+                    <text x={18} y={26}>state</text>
+                    <g className="node state current"><rect x={0} y={33} width={14} height={10} rx={2} /></g>
+                    <text x={18} y={42}>current state</text>
+                    <g className="node commit"><rect x={0} y={49} width={14} height={10} rx={2} /></g>
+                    <text x={18} y={58}>commit</text>
+                    <g className="node msg head"><rect x={0} y={65} width={14} height={10} rx={2} /></g>
+                    <text x={18} y={74}>head</text>
+                    <path d="M2,86 H16" className="edge" markerStart="url(#arrow)" />
+                    <text x={18} y={90}>prev</text>
+                    <path d="M2,102 H16" className="sedge" markerStart="url(#sarrow)" />
+                    <text x={18} y={106}>prev_state</text>
+                    <path d="M2,118 H16" className="sedge missing" markerStart="url(#sarrow)" />
+                    <text x={18} y={122}>not held</text>
+            </svg>
             <div className="dagscroll">
                 <svg width={width} height={height}>
                     <Arrowheads />

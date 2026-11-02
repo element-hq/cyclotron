@@ -40,14 +40,21 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
         const room = decodeURIComponent(events.filter(isReport).at(-1)?.path?.match(/rooms\/([^/]+)\/commits/)?.[1] ?? "");
         for (const e of events) {
             if (!isReport(e) || !e.path?.includes(encodeURIComponent(room)) && !e.path?.includes(room)) continue;
-            let body: { arbiter?: string; base?: string; event_id?: string; resolves?: string[] } = {};
-            try { body = JSON.parse(e.body ?? ""); } catch { continue; }
-            if (body.arbiter !== server || !body.event_id || reports.has(body.event_id)) continue;
+            let body: { arbiter?: string; base?: string; epoch?: string; resolves?: string[] } = {};
+            try { body = JSON.parse(e.body ?? ""); } catch {
+                // A vanilla report carries the commit blob, which the tap clips.
+                const f = (k: string) => e.body?.match(new RegExp(`"${k}":"([^"]*)"`))?.[1];
+                body = { arbiter: f("arbiter"), base: f("base"), epoch: f("epoch") };
+            }
+            const id = body.epoch;
+            if (body.arbiter !== server || !id || reports.has(id)) continue;
             const res = byReqId.get(e.id);
-            let answer: { accepted?: boolean; index?: number; ruling?: Ruling } = {};
+            // Accepted: a ruling; refused: the tip the commit should have built on.
+            let answer: { tip?: string | null; ruling?: Ruling } = {};
             try { answer = JSON.parse(res?.body ?? ""); } catch { /* no answer yet */ }
             if (answer.ruling) rulings.set(answer.ruling.index, answer.ruling);
-            reports.set(body.event_id, { id: body.event_id, base: body.base ?? "", resolves: body.resolves ?? [], by: e.from, accepted: answer.accepted, index: answer.index, canonical: answer.ruling?.canonical, req: e, res });
+            const accepted = answer.ruling ? true : "tip" in answer ? false : undefined;
+            reports.set(id, { id, base: body.base ?? "", resolves: body.resolves ?? [], by: e.from, accepted, index: answer.ruling?.index, canonical: answer.ruling?.canonical ?? answer.tip ?? undefined, req: e, res });
         }
         const head = [...rulings.values()].sort((a, b) => b.index - a.index)[0]?.canonical;
         return { reports: [...reports.values()], rulings: [...rulings.values()].sort((a, b) => a.index - b.index), head, room };

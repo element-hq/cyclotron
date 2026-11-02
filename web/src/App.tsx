@@ -30,6 +30,7 @@ export function App() {
     const [heights, setHeights] = useState<(number | undefined)[]>([]);
     const setHeight = (i: number, h: number) => setHeights((p) => (p[i] === h ? p : Object.assign([...p], { [i]: h })));
     const [showQuiet, setShowQuiet] = useState(false);
+    const [q, setQ] = useState("");
     const [intro, setIntro] = useState(false);
     const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
 
@@ -114,6 +115,7 @@ export function App() {
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
                     <button type="button" onClick={reset}>clear diagram</button>
+                    <input className="filter" type="search" placeholder="filter hops…" title="Show only the hops whose request or response contains this; matches are highlighted" value={q} onChange={(e) => setQ(e.target.value)} />
                     <button type="button" title="Drop the panes' stored sessions (after wiping the fleet with docker compose down -v)" onClick={forget}>forget sessions</button>
                     <button type="button" disabled={wiping} title="Fresh homeservers (empty databases, users re-registered), then forget the panes' sessions" onClick={wipe}>{wiping ? "wiping…" : "clean servers"}</button>
                 </div>
@@ -124,7 +126,7 @@ export function App() {
                     </section>
                 )}
                 <div className="seq">
-                    <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} partitioned={partitioned} /></Boundary>
+                    <Boundary name="sequence"><SeqDiagram events={events} showQuiet={showQuiet} lanes={lanes} partitioned={partitioned} q={q} /></Boundary>
                 </div>
             </Resizable>
             <div className="body">
