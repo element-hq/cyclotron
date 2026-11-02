@@ -4,7 +4,7 @@ import { DagViz } from "./DagViz";
 import type { Arch, Pdu, TapEvent } from "./types";
 
 /** What a homeserver holds, as reconstructed from the traffic through it. */
-export function ServerViz({ server, events, arch }: { server: string; events: TapEvent[]; arch: Arch }) {
+export function ServerViz({ server, events, arch, roomId }: { server: string; events: TapEvent[]; arch: Arch; roomId?: string }) {
     const mine = useMemo(() => events.filter((e) => e.from === server || e.to === server), [events, server]);
     const pdus = useMemo(() => {
         const m = new Map<string, Pdu>();
@@ -25,7 +25,7 @@ export function ServerViz({ server, events, arch }: { server: string; events: Ta
     const arbiter = arch === "boson" && mine.some((e) => e.kind === "req" && e.body?.includes(`"arbiter":"${server}"`));
     return (
         <div className="serverwrap">
-            {arbiter ? <ArbiterViz server={server} events={events} /> : <div className="caption">{server} holds no room: it relays opaque to-device messages{arch === "boson" ? " and, if it is the creator's server, arbitrates commits" : ""}.</div>}
+            {arbiter ? <ArbiterViz server={server} events={events} roomId={roomId} /> : <div className="caption">{server} holds no room: it relays opaque to-device messages{arch === "boson" ? " and, if it is the creator's server, arbitrates commits" : ""}.</div>}
             <table>
                 <tbody>
                     {counts.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n}</td></tr>)}

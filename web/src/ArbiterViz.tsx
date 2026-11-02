@@ -28,7 +28,7 @@ interface Ruling { index: number; canonical: string; commits: string[] }
  * crossed the wire: what each member claimed to build on, and which
  * extremity the arbiter sequenced as canonical.
  */
-export function ArbiterViz({ server, events }: { server: string; events: TapEvent[] }) {
+export function ArbiterViz({ server, events, roomId }: { server: string; events: TapEvent[]; roomId?: string }) {
     const [pinned, setPinned] = useState<string>();
     const [hover, setHover] = useState<string>();
     const { reports, rulings, head, room } = useMemo(() => {
@@ -36,8 +36,8 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
         const reports = new Map<string, Report>();
         const rulings = new Map<number, Ruling>();
         const isReport = (e: TapEvent) => e.kind === "req" && !!e.path?.includes("fermion.v1/rooms/") && e.path.endsWith("/commits");
-        // One room at a time: the one reported most recently.
-        const room = decodeURIComponent(events.filter(isReport).at(-1)?.path?.match(/rooms\/([^/]+)\/commits/)?.[1] ?? "");
+        // One room at a time: the pane's, else the one reported most recently.
+        const room = roomId ?? decodeURIComponent(events.filter(isReport).at(-1)?.path?.match(/rooms\/([^/]+)\/commits/)?.[1] ?? "");
         for (const e of events) {
             if (!isReport(e) || !e.path?.includes(encodeURIComponent(room)) && !e.path?.includes(room)) continue;
             let body: { arbiter?: string; base?: string; epoch?: string; resolves?: string[] } = {};
@@ -58,7 +58,7 @@ export function ArbiterViz({ server, events }: { server: string; events: TapEven
         }
         const head = [...rulings.values()].sort((a, b) => b.index - a.index)[0]?.canonical;
         return { reports: [...reports.values()], rulings: [...rulings.values()].sort((a, b) => a.index - b.index), head, room };
-    }, [events, server]);
+    }, [events, server, roomId]);
 
     const layout = useMemo(() => {
         const byId = new Map(reports.map((r) => [r.id, r]));

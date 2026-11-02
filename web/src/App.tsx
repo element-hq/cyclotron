@@ -168,7 +168,7 @@ export function App() {
                                     {mode === "dag" && <DagViz events={r?.dag?.events ?? []} state={r?.dag?.state} title={`${u.user}'s copy of the room`} />}
                                     {mode === "epochs" && <EpochViz mls={r?.mls} events={r?.dag?.events ?? []} arch={arch} />}
                                     {mode === "mls" && <MlsViz mls={r?.mls} arch={arch} />}
-                                    {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} />}
+                                    {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} roomId={r?.roomId} />}
                                     </Boundary>
                                 </div>
                             </Pane>
