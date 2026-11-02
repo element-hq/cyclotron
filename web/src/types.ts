@@ -57,8 +57,8 @@ export interface MlsExport {
     epochs: {
         current: string; siblings: string[]; past: string[]; tainted: string[]; refused: string[]; ruling?: [number, string];
         started?: { epoch: string; author: string; name: string; event_id?: string | null }[];
-        /** Whether the room is sequenced by the arbiter (vanilla MLS): one epoch at a time. */
-        vanilla_mls?: boolean;
     };
+    /** Whether the room is sequenced by the arbiter (vanilla MLS): one epoch at a time. */
+    vanilla_mls?: boolean;
     leaves: { index: number; user: string; device: string }[];
 }
