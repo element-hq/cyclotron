@@ -32,6 +32,7 @@ const partitioned = new Set();
 
 // ---- event stream --------------------------------------------------------
 let seq = 0;
+const BOOT = Date.now();     // this tap process; hop ids are only unique within one
 const buffer = [];           // replayed to late subscribers
 const subscribers = new Set();
 const tokens = new Map();    // access token -> user name
@@ -276,7 +277,9 @@ http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
-    res.write(`data: ${JSON.stringify({ kind: "hello", ...INFO })}\n\n`);
+    // `boot` tells a shell that kept hops from an earlier tap process (whose
+    // ids restart at 0) to drop them.
+    res.write(`data: ${JSON.stringify({ kind: "hello", boot: BOOT, ...INFO })}\n\n`);
     const since = Number(req.headers["last-event-id"] ?? 0);
     for (const ev of buffer) if (ev.id > since) res.write(`id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`);
     subscribers.add(res);

@@ -39,9 +39,14 @@ export function App() {
     // The tap's stream: every HTTP exchange between the six parties.
     useEffect(() => {
         const es = new EventSource("/events");
+        let boot: number | undefined;
         es.onmessage = (m) => {
-            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[]; partitioned?: string[] };
+            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[]; partitioned?: string[]; boot?: number };
             if (ev.kind === "hello") {
+                // A restarted tap numbers its hops from 0 again: ours would
+                // collide with them.
+                if (boot !== undefined && ev.boot !== boot) setEvents([]);
+                boot = ev.boot;
                 setFleetArch(ev.arch);
                 setUsers(ev.users ?? []);
                 setPartitioned(ev.partitioned ?? []);
