@@ -30,7 +30,7 @@ export function App() {
     const [heights, setHeights] = useState<(number | undefined)[]>([]);
     const setHeight = (i: number, h: number) => setHeights((p) => (p[i] === h ? p : Object.assign([...p], { [i]: h })));
     const [showQuiet, setShowQuiet] = useState(false);
-    const [intro, setIntro] = useState(true);
+    const [intro, setIntro] = useState(false);
     const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
 
     useEffect(() => localStorage.setItem("arch", arch), [arch]);
