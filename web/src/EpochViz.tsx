@@ -90,6 +90,11 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
         // member that only ever holds the current epoch remembers of the
         // names. Lay it out by number and drop what nothing links to.
         if (mls.vanilla_mls) {
+            // The creation epoch was opened by no commit, so nothing numbers
+            // it: it is the one below the lowest number we know.
+            const nums = [...byId.values()].filter((n) => n.number != null).map((n) => n.number!);
+            const unnumbered = [...byId.values()].filter((n) => n.number == null && n.commit);
+            if (nums.length && unnumbered.length === 1) unnumbered[0].number = Math.min(...nums) - 1;
             const byNo = new Map([...byId.values()].filter((n) => n.number != null).map((n) => [n.number!, n]));
             for (const n of byId.values()) {
                 if (n.number == null) continue;
