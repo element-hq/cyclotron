@@ -56,7 +56,8 @@ export function App() {
             setEvents((prev) => {
                 // The stream replays its buffer on reconnect: never append a hop twice.
                 if (prev.some((p) => p.id === ev.id && p.t === ev.t)) return prev;
-                return prev.length > 3000 ? [...prev.slice(-2000), ev] : [...prev, ev];
+                // Trim polls first: the arbiter's hops are the ledger ArbiterViz rebuilds.
+                return prev.length > 3000 ? [...prev.filter((e, i) => e.arbiter || i >= prev.length - 2000), ev] : [...prev, ev];
             });
         };
         return () => es.close();

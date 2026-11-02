@@ -40,7 +40,12 @@ function emit(ev) {
   ev.id = ++seq;
   ev.t = Date.now();
   buffer.push(ev);
-  if (buffer.length > 3000) buffer.shift();
+  // Polls churn through the buffer in minutes; the arbiter's hops are the
+  // ledger a shell rebuilds, so they outlive the rest.
+  if (buffer.length > 3000) {
+    const i = buffer.findIndex((e) => !e.arbiter);
+    buffer.splice(i < 0 ? 0 : i, 1);
+  }
   const line = `id: ${ev.id}\ndata: ${JSON.stringify(ev)}\n\n`;
   for (const res of subscribers) res.write(line);
 }
@@ -227,7 +232,7 @@ async function proxy(req, res, { from, to, hs, federation }) {
       reqEv.from = tokens.get(rparsed.access_token);
     }
     const rd = federation ? describeFedRes(reqEv, ur.statusCode, rparsed) : describeRes(reqEv, ur.statusCode, rparsed);
-    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, ...rd, headers: pick(ur.headers), body: clip(rbody), ms: Date.now() - reqEv.t });
+    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, arbiter: reqEv.arbiter, ...rd, headers: pick(ur.headers), body: clip(rbody), ms: Date.now() - reqEv.t });
     const h = { ...ur.headers };
     delete h["content-length"]; delete h["transfer-encoding"]; delete h["content-encoding"];
     h["content-length"] = rbody.length;
