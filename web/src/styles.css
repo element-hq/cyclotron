@@ -59,6 +59,8 @@ marker path { fill: var(--fg); }
 .node { cursor: pointer; }
 .node .id { font-size: 9px; font-family: ui-monospace, monospace; fill: var(--dim); }
 .node.selected rect { stroke: var(--warn); stroke-width: 2; }
+/* A plain message keeps its grey on hover, lighter, rather than turning gold. */
+.node.msg.selected:not(.commit) rect { stroke: #c9ccd6; }
 .node.epoch.current rect { fill: #1f3350; stroke: var(--client); }
 .node.epoch.fork rect { stroke: var(--warn); }
 .node.epoch.tainted rect, .node.epoch.refused rect { stroke: #e05252; stroke-dasharray: 3 2; }
