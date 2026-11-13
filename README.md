@@ -10,6 +10,9 @@ with the live system next to the prose:
 - **lepton**: ordinary server-side rooms whose state the clients resolve
   themselves, with attested state events.
 
+Boson is the preferred world: it is the default everywhere below and the one
+kept up to date. Photon and lepton are there for comparison.
+
 Three users (alice, bob, charlie) on three homeservers (synapse1..3) share a
 room. Alice starts it and invites the others; anyone can kick. As you click,
 the page shows a live sequence diagram of every HTTP exchange between the six
@@ -83,19 +86,20 @@ room's members, DAG export and MLS export every second. The SDK exposes
 ## Building from source
 
 Everything is in private element-hq repos (read access to each is enough),
-except ruma, which is upstream with a one-line change:
+except ruma, which is upstream with a one-line change. Boson, the preferred
+world, needs only the rows in bold:
 
 | What | Repo | Branch |
 |---|---|---|
-| tap and playground | cyclotron | `main` |
-| Synapse (photon, boson) | synapse-private | `matthew/boson/3-arbiter-server` |
+| **tap and playground** | cyclotron | `main` |
+| **Synapse (boson, photon)** | synapse-private | `matthew/boson/3-arbiter-server` |
 | Synapse (lepton) | synapse-private | `matthew/lepton/1-sss-raw` |
-| client page (photon, boson) | aurora-priv | `matthew/boson-3-cyclotron` |
+| **client page (boson, photon)** | aurora-priv | `matthew/boson-3-cyclotron` |
 | client page (lepton) | aurora-priv | `matthew/lepton-3-cyclotron` |
-| SDK (photon, boson) | matrix-rust-sdk-private | `matthew/boson-wasm-cyclotron` |
+| **SDK (boson, photon)** | matrix-rust-sdk-private | `matthew/boson-wasm-cyclotron` |
 | SDK (lepton) | matrix-rust-sdk-private | `matthew/lepton-wasm` |
-| OpenMLS (boson) | openmls-dmls | `dmls-wasm-with-history`, a git dependency of the SDK over ssh, fetched by cargo |
-| ruma | [ruma/ruma](https://github.com/ruma/ruma) | `f5e5e1c88` with `uniffi` lowered from 0.32.0 to 0.31 |
+| **OpenMLS (boson)** | openmls-dmls | `dmls-wasm-with-history`, a git dependency of the SDK over ssh, fetched by cargo |
+| **ruma** | [ruma/ruma](https://github.com/ruma/ruma) | `f5e5e1c88` with `uniffi` lowered from 0.32.0 to 0.31 |
 
 Needs: docker, node 22 with yarn, rust with the `wasm32-unknown-unknown`
 target, `cargo install wasm-bindgen-cli` (the version in the SDK's
@@ -105,9 +109,9 @@ target, `cargo install wasm-bindgen-cli` (the version in the SDK's
 ### Clients
 
 Each aurora checkout wants its SDK at `rust_modules/matrix-rust-sdk` and the
-SDK wants ruma beside itself at `rust_modules/ruma-uniffi-0.31`. Photon and
-boson share one checkout; lepton needs a second, set up the same way with
-the lepton branches.
+SDK wants ruma beside itself at `rust_modules/ruma-uniffi-0.31`. Boson (and
+photon, from the same checkout) is all you need; lepton is optional and
+needs a second checkout, set up the same way with the lepton branches.
 
 ```sh
 gh=git@github.com:element-hq
@@ -120,8 +124,8 @@ sed -i.bak 's/^uniffi = { version = "0.32.0"/uniffi = { version = "0.31"/' rust_
 yarn install
 cd ..
 
-# from this repo; LEPTON_AURORA likewise for lepton
-FERMION_AURORA=$PWD/../aurora-boson ./build-clients.sh photon boson
+# from this repo (add photon for that world; LEPTON_AURORA likewise for lepton)
+FERMION_AURORA=$PWD/../aurora-boson ./build-clients.sh boson
 ```
 
 `build-clients.sh` sets each world's cargo features, runs aurora's
@@ -137,7 +141,7 @@ In a synapse-private checkout of the branch, tagged as compose expects:
 docker build -t ghcr.io/element-hq/synapse-private:boson -f docker/Dockerfile .
 ```
 
-(`:lepton` from the lepton branch.)
+(Only if you want lepton: `:lepton` from the lepton branch.)
 
 ### Run
 
