@@ -80,12 +80,71 @@ SDK client per iframe, aurora's room view, and a postMessage report of the
 room's members, DAG export and MLS export every second. The SDK exposes
 `photonExportRoom`, `photonExportMls` and `leptonExportRoom` for this.
 
-## Dev
+## Building from source
+
+Everything is in private element-hq repos (read access to each is enough),
+except ruma, which is upstream with a one-line change:
+
+| What | Repo | Branch |
+|---|---|---|
+| tap and playground | cyclotron | `main` |
+| Synapse (photon, boson) | synapse-private | `matthew/boson/3-arbiter-server` |
+| Synapse (lepton) | synapse-private | `matthew/lepton/1-sss-raw` |
+| client page (photon, boson) | aurora-priv | `matthew/boson-3-cyclotron` |
+| client page (lepton) | aurora-priv | `matthew/lepton-3-cyclotron` |
+| SDK (photon, boson) | matrix-rust-sdk-private | `matthew/boson-wasm-cyclotron` |
+| SDK (lepton) | matrix-rust-sdk-private | `matthew/lepton-wasm` |
+| OpenMLS (boson) | openmls-dmls | `dmls-wasm-with-history`, a git dependency of the SDK over ssh, fetched by cargo |
+| ruma | [ruma/ruma](https://github.com/ruma/ruma) | `f5e5e1c88` with `uniffi` lowered from 0.32.0 to 0.31 |
+
+Needs: docker, node 22 with yarn, rust with the `wasm32-unknown-unknown`
+target, `cargo install wasm-bindgen-cli` (the version in the SDK's
+`Cargo.lock`, 0.2.128), a clang that can target wasm32, and optionally
+`wasm-opt`.
+
+### Clients
+
+Each aurora checkout wants its SDK at `rust_modules/matrix-rust-sdk` and the
+SDK wants ruma beside itself at `rust_modules/ruma-uniffi-0.31`. Photon and
+boson share one checkout; lepton needs a second, set up the same way with
+the lepton branches.
 
 ```sh
-./build-clients.sh photon boson lepton   # needs the aurora checkouts, see the script
+gh=git@github.com:element-hq
+git clone -b matthew/boson-3-cyclotron $gh/aurora-priv.git aurora-boson
+cd aurora-boson
+git clone -b matthew/boson-wasm-cyclotron $gh/matrix-rust-sdk-private.git rust_modules/matrix-rust-sdk
+git clone https://github.com/ruma/ruma rust_modules/ruma-uniffi-0.31
+git -C rust_modules/ruma-uniffi-0.31 checkout f5e5e1c88
+sed -i.bak 's/^uniffi = { version = "0.32.0"/uniffi = { version = "0.31"/' rust_modules/ruma-uniffi-0.31/Cargo.toml
+yarn install
+cd ..
+
+# from this repo; LEPTON_AURORA likewise for lepton
+FERMION_AURORA=$PWD/../aurora-boson ./build-clients.sh photon boson
+```
+
+`build-clients.sh` sets each world's cargo features, runs aurora's
+`build-wasm-bindings-{photon,lepton}.sh` (which scaffolds `bindings/wasm` in
+the SDK checkout and leaves its `Cargo.toml` modified) and vite-builds the
+page into `clients/<arch>/`.
+
+### Synapse
+
+In a synapse-private checkout of the branch, tagged as compose expects:
+
+```sh
+docker build -t ghcr.io/element-hq/synapse-private:boson -f docker/Dockerfile .
+```
+
+(`:lepton` from the lepton branch.)
+
+### Run
+
+```sh
+(cd web && npm install && npm run build)   # dev compose mounts web/dist
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-(cd web && npm run dev)                  # the playground on :5180, proxied to the tap
+(cd web && npm run dev)                    # optional: the playground on :5180, proxied to the tap
 ```
 
 To publish (multi-arch, needs a docker-container buildx builder: `docker buildx create --name cyclotron-multi --driver docker-container`):
