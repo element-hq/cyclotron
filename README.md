@@ -1,17 +1,23 @@
 # Cyclotron
 
-An interactive playground that tells the story of a Matrix room three ways,
+An interactive playground that tells the story of a Matrix room four ways,
 with the live system next to the prose:
 
 - **photon**: serverless rooms over encrypted to-device messages. The clients
   hold the room DAG; the servers only relay opaque blobs.
 - **boson**: photon rooms encrypted with decentralised MLS, with the creator's
   homeserver arbitrating which commit wins.
+- **hadron**: boson with one MLS leaf per user (shared by the user's devices
+  through a device group of their own), joins by external commit, rooms saved
+  to account data, and no arbiter.
 - **lepton**: ordinary server-side rooms whose state the clients resolve
   themselves, with attested state events.
 
-Boson is the preferred world: it is the default everywhere below and the one
-kept up to date. Photon and lepton are there for comparison.
+Hadron is the preferred world: it is the default everywhere below and the one
+kept up to date. Its MLS trees view draws, per client, the user's device
+group (a leaf per device) above the room's group as that user holds it (a
+leaf per user), each with the trees of any forks held. Boson, photon and
+lepton are there for comparison.
 
 Three users (alice, bob, charlie) on three homeservers (synapse1..3) share a
 room. Alice starts it and invites the others; anyone can kick. As you click,
@@ -42,8 +48,9 @@ that can read packages, then:
 
 ```sh
 docker login ghcr.io
-docker compose up                                # boson, per .env
-ARCH=photon docker compose up                    # same Synapse image
+docker compose up                                # hadron, per .env
+ARCH=boson SYNAPSE_TAG=boson docker compose up
+ARCH=photon SYNAPSE_TAG=boson docker compose up  # same Synapse image
 ARCH=lepton SYNAPSE_TAG=lepton docker compose up
 ```
 
@@ -93,6 +100,9 @@ world, needs only the rows in bold:
 |---|---|---|
 | **tap and playground** | cyclotron | `main` |
 | **Synapse (boson, photon)** | synapse-private | `matthew/boson/3-arbiter-server` |
+| Synapse (hadron) | synapse-private | the hadron branch, tagged `ghcr.io/element-hq/synapse-private:hadron` (not published yet: build or tag it locally) |
+| client page (hadron) | aurora-priv | `matthew/hadron-cyclotron` |
+| SDK (hadron) | matrix-rust-sdk-private | `matthew/hadron/cyclotron-export` plus the build shim |
 | Synapse (lepton) | synapse-private | `matthew/lepton/1-sss-raw` |
 | **client page (boson, photon)** | aurora-priv | `matthew/boson-3-cyclotron` |
 | client page (lepton) | aurora-priv | `matthew/lepton-3-cyclotron` |

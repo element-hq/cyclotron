@@ -1,8 +1,9 @@
 # Cyclotron: three homeservers (synapse1..3) federating through the tap, which
 # logs every HTTP exchange for the sequence diagram, plus the playground UI.
 #
-#   docker compose up                       # the world in .env (boson by default)
-#   ARCH=photon docker compose up
+#   docker compose up                       # the world in .env (hadron by default)
+#   ARCH=boson SYNAPSE_TAG=boson docker compose up
+#   ARCH=photon SYNAPSE_TAG=boson docker compose up
 #   ARCH=lepton SYNAPSE_TAG=lepton docker compose up
 #
 # Images come from ghcr.io/element-hq (private: `docker login ghcr.io` with a
@@ -11,7 +12,7 @@
 #
 # Browser: http://localhost:8580
 x-synapse: &synapse
-  image: "ghcr.io/element-hq/synapse-private:${SYNAPSE_TAG:-boson}"
+  image: "ghcr.io/element-hq/synapse-private:${SYNAPSE_TAG:-hadron}"
   volumes: ["./synapse:/cfg:ro"]
   entrypoint: ["/bin/sh", "/cfg/start.sh"]
   networks: [fleet]
@@ -19,20 +20,20 @@ x-synapse: &synapse
 services:
   hs1:
     <<: *synapse
-    environment: { ARCH: "${ARCH:-boson}", N: "1" }
+    environment: { ARCH: "${ARCH:-hadron}", N: "1" }
     volumes: ["./synapse:/cfg:ro", "hs1:/data", "ctl:/ctl"]
   hs2:
     <<: *synapse
-    environment: { ARCH: "${ARCH:-boson}", N: "2" }
+    environment: { ARCH: "${ARCH:-hadron}", N: "2" }
     volumes: ["./synapse:/cfg:ro", "hs2:/data", "ctl:/ctl"]
   hs3:
     <<: *synapse
-    environment: { ARCH: "${ARCH:-boson}", N: "3" }
+    environment: { ARCH: "${ARCH:-hadron}", N: "3" }
     volumes: ["./synapse:/cfg:ro", "hs3:/data", "ctl:/ctl"]
 
   tap:
     image: "ghcr.io/element-hq/cyclotron:${CYCLOTRON_TAG:-latest}"
-    environment: { ARCH: "${ARCH:-boson}" }
+    environment: { ARCH: "${ARCH:-hadron}" }
     volumes: ["ctl:/ctl"]   # wipe flags for the synapses' start.sh
     ports:
       - "8580:8080"   # playground + event stream

@@ -23,6 +23,17 @@ export const STORIES: Record<Arch, { title: string; tagline: string; paragraphs:
             "A kick is an m.room.member leave; on the next commit the kicked member's leaves are removed from the tree, so the epoch secret moves on and its devices cannot read what follows. Missing events are repaired peer to peer: a client asks the sender for a gap, and every minute each client announces its DAG heads so stragglers catch up.",
         ],
     },
+    hadron: {
+        title: "Hadron",
+        tagline: "Serverless rooms carried by decentralised MLS with one leaf per user and no arbiter.",
+        paragraphs: [
+            "As in boson, Alice creates the room on her own device and no homeserver stores a room DAG: synapse1..3 provide identity services, relay opaque to-device messages and keep each user's account data. Each client keeps the whole DAG, authorises every event and resolves forks itself. Membership is decided by m.room.member events; the room's state is the authority on who is in the group, and the group's tree is a copy of it.",
+            "The room's group has one leaf per user, not per device (the leaf is named for the user with device *). All of a user's devices hold that leaf's keys. They share them through the user's device group: a room of the user's own with nobody else in it, whose group has one leaf per device. The MLS trees view shows both: the user's devices on top, then the room as this user holds it. Both are decentralised MLS, so either can fork; a fork's tree is drawn beside the current one until it is resolved.",
+            "When Alice invites Bob she claims one of Bob's KeyPackages (published for device *, usable by any of his devices), commits an Add and sends a Welcome. If she does not, Bob adds himself with an external commit, and failing that another member adds the leaf the room's state calls for. A kick removes the user's leaf on the next commit.",
+            "There is no arbiter. When two members commit at once the epochs fork, every member picks the same branch by rule (the lowest epoch id) and the winner's side redoes what the loser's commit did. The creator's homeserver sequences commits only for a room created with the vanilla MLS box ticked.",
+            "Each device saves its rooms, encrypted, to account data (the save account data hops), so a new device of the user takes up the rooms with nobody else online. It joins the device group by an external commit vouched for by a sibling device, or by recovery; the first login here sets recovery up under the passphrase cyclotron, which is also what gives the user's leaf its succession key.",
+        ],
+    },
     lepton: {
         title: "Lepton",
         tagline: "Client-side state resolution for ordinary server-side rooms, with attested state.",

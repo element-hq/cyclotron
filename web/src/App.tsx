@@ -13,12 +13,12 @@ import type { Arch, ClientReport, TapEvent } from "./types";
 type User = { user: string; server: string; port: number };
 /** Host-side ports of the tap's client listeners (compose publishes 808n as 858n). */
 const HOST_PORT = (port: number) => port + 500;
-const ARCHES: Arch[] = ["photon", "boson", "lepton"];
+const ARCHES: Arch[] = ["hadron", "boson", "photon", "lepton"];
 
 type VizMode = "dag" | "epochs" | "mls" | "server";
 
 export function App() {
-    const [arch, setArch] = useState<Arch>((localStorage.getItem("arch") as Arch) || "boson");
+    const [arch, setArch] = useState<Arch>((localStorage.getItem("arch") as Arch) || "hadron");
     const [fleetArch, setFleetArch] = useState<string>();
     const [users, setUsers] = useState<User[]>([]);
     const [events, setEvents] = useState<TapEvent[]>([]);
@@ -165,7 +165,7 @@ export function App() {
                                     <span className="spacer" />
                                     {(["dag", "epochs", "mls", "server"] as VizMode[]).map((m) => (
                                         <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => setModes((p) => ({ ...p, [u.user]: m }))}>
-                                            {m === "dag" ? "room DAG" : m === "epochs" ? "epochs" : m === "mls" ? "MLS tree" : u.server}
+                                            {m === "dag" ? "room DAG" : m === "epochs" ? "epochs" : m === "mls" ? (arch === "hadron" ? "MLS trees" : "MLS tree") : u.server}
                                         </button>
                                     ))}
                                 </div>
@@ -173,7 +173,7 @@ export function App() {
                                     <Boundary name={`${u.user} ${mode}`}>
                                     {mode === "dag" && <DagViz events={r?.dag?.events ?? []} state={r?.dag?.state} title={`${u.user}'s copy of the room`} />}
                                     {mode === "epochs" && <EpochViz mls={r?.mls} events={r?.dag?.events ?? []} arch={arch} />}
-                                    {mode === "mls" && <MlsViz mls={r?.mls} arch={arch} />}
+                                    {mode === "mls" && <MlsViz mls={r?.mls} devices={r?.devices} arch={arch} user={u.user} />}
                                     {mode === "server" && <ServerViz server={u.server} events={events} arch={arch} roomId={r?.roomId} />}
                                     </Boundary>
                                 </div>

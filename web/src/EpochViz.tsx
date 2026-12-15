@@ -136,7 +136,7 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
         return { pos, layers: layers.size, maxCols };
     }, [nodes]);
 
-    if (arch !== "boson") return <div className="empty">{arch} has no MLS group, so no epochs.</div>;
+    if (arch !== "boson" && arch !== "hadron") return <div className="empty">{arch} has no MLS group, so no epochs.</div>;
     if (!mls) return <div className="empty">no MLS group yet</div>;
     const selectedId = pinned ?? hover;
     const selected = nodes.find((n) => n.id === selectedId);

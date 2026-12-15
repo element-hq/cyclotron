@@ -17,12 +17,15 @@ set -euo pipefail
 OUT="$(cd "$(dirname "$0")" && pwd)/clients"
 # An aurora worktree of its own: the shared boson checkout gets rebuilt by the smoke rig.
 FERMION_AURORA="${FERMION_AURORA:-$HOME/workspace-fermion/aurora-cyclotron}"
+# Hadron: its own aurora worktree (aurora-priv matthew/hadron-cyclotron).
+HADRON_AURORA="${HADRON_AURORA:-$HOME/workspace-hadron/aurora-cyclotron}"
 LEPTON_AURORA="${LEPTON_AURORA:-$HOME/workspace-lepton/aurora-priv}"
 
 for arch in "$@"; do
   case "$arch" in
     photon) dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon"]'; script=./build-wasm-bindings-photon.sh ;;
     boson)  dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion"]'; script=./build-wasm-bindings-photon.sh ;;
+    hadron) dir=$HADRON_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion", "experimental-hadron", "experimental-axion"]'; script=./build-wasm-bindings-photon.sh ;;
     lepton) dir=$LEPTON_AURORA; feats='["js", "indexeddb", "experimental-lepton"]'; script=./build-wasm-bindings-lepton.sh ;;
     *) echo "unknown world $arch" >&2; exit 1 ;;
   esac

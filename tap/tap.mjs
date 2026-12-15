@@ -13,7 +13,7 @@ import path from "node:path";
 import { createHmac } from "node:crypto";
 import { execSync } from "node:child_process";
 
-const ARCH = process.env.ARCH ?? "boson";
+const ARCH = process.env.ARCH ?? "hadron";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname));
 const WEB = process.env.WEB_DIR ?? path.join(ROOT, "..", "web", "dist");
 const CLIENTS = process.env.CLIENTS_DIR ?? path.join(ROOT, "..", "clients");
@@ -103,6 +103,8 @@ function describeReq(method, url, body) {
   if ((m = p.match(/\/rooms\/[^/]+\/messages/))) return { label: "messages (paginate)", quiet: true };
   if (p.includes("fermion.v1/rooms/") && p.endsWith("/commits")) return { label: arbiterLabel("arbiter:", method, body, q), arbiter: true };
   if (p.includes("fermion.v1/rooms/") && p.endsWith("/rulings")) return { label: `arbiter: rulings from ${q.get("from") ?? 0}`, arbiter: true };
+  // Hadron saves rooms and the device group to account data: worth a hop.
+  if (method === "PUT" && (m = p.match(/\/account_data\/([^/]+)$/))) return { label: `save account data ${short(decodeURIComponent(m[1]))}` };
   if (p.includes("/_synapse/admin/")) return { label: `admin ${p.split("/").slice(-1)[0]}`, quiet: true };
   if (p.includes("/versions") || p.includes("/capabilities") || p.includes("/.well-known") || p.includes("/pushrules") || p.includes("/account/whoami") || p.includes("/account_data/") || p.includes("/filter") || p.includes("/profile") || p.includes("/thumbnail") || p.includes("/presence"))
     return { label: `${method} ${p.split("/_matrix/client/")[1] ?? p}`, quiet: true };

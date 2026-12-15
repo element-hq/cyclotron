@@ -1,4 +1,4 @@
-export type Arch = "photon" | "boson" | "lepton";
+export type Arch = "photon" | "boson" | "hadron" | "lepton";
 
 /** One hop on the wire, as the tap saw it. */
 export interface TapEvent {
@@ -50,6 +50,8 @@ export interface ClientReport {
     resolved?: { userId: string; membership: string }[];
     dag?: { events: Pdu[]; state: [string, string, string][] };
     mls?: MlsExport;
+    /** Hadron: the group of the user's own devices. */
+    devices?: MlsExport;
 }
 
 export interface MlsExport {
@@ -61,4 +63,6 @@ export interface MlsExport {
     /** Whether the room is sequenced by the arbiter (vanilla MLS): one epoch at a time. */
     vanilla_mls?: boolean;
     leaves: { index: number; user: string; device: string }[];
+    /** The trees of the forks held beside the current epoch. */
+    forks?: { epoch: string; leaves: { index: number; user: string; device: string }[] }[];
 }
