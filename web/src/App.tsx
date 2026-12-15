@@ -10,7 +10,8 @@ import { ServerViz } from "./ServerViz";
 import { STORIES } from "./stories";
 import type { Arch, ClientReport, TapEvent } from "./types";
 
-type User = { user: string; server: string; port: number };
+/** A pane: one device. `id` names it; `user` is who it logs in as. */
+type User = { id: string; user: string; server: string; port: number; start?: string };
 /** Host-side ports of the tap's client listeners (compose publishes 808n as 858n). */
 const HOST_PORT = (port: number) => port + 500;
 const ARCHES: Arch[] = ["hadron", "boson", "photon", "lepton"];
@@ -23,6 +24,9 @@ type VizMode = "dag" | "epochs" | "mls" | "server";
 export function App() {
     const [arch, setArch] = useState<Arch>((localStorage.getItem("arch") as Arch) || "hadron");
     const [fleetArch, setFleetArch] = useState<string>();
+    // Hadron's MLS ciphersuite: fixed when the SDK is compiled, so each has its own client bundle.
+    const [pq, setPq] = useState(localStorage.getItem("pq") === "1");
+    const bundle = arch === "hadron" && pq ? "hadron-pq" : arch;
     const [users, setUsers] = useState<User[]>([]);
     const [events, setEvents] = useState<TapEvent[]>([]);
     const [reports, setReports] = useState<Record<string, ClientReport>>({});
@@ -71,10 +75,10 @@ export function App() {
         const onMsg = (m: MessageEvent) => {
             const r = m.data as ClientReport;
             if (r?.type !== "cyclotron") return;
-            setReports((prev) => ({ ...prev, [r.user]: r }));
+            setReports((prev) => ({ ...prev, [r.pane ?? r.user]: r }));
             // The room the creator's pane shows is the room: point the
             // other panes at it, so stale rooms from earlier runs never win.
-            if (r.user === "alice") {
+            if ((r.pane ?? r.user) === "alice") {
                 for (const [user, f] of Object.entries(frames.current)) {
                     if (user !== "alice") f?.contentWindow?.postMessage({ cmd: "focus", roomId: r.roomId }, "*");
                 }
@@ -91,7 +95,7 @@ export function App() {
     // Lifelines: each client next to its server; servers between the clients.
     const lanes: string[] = [];
     for (const u of users) {
-        lanes.push(u.user);
+        lanes.push(u.id);
         if (!lanes.includes(u.server)) lanes.splice(lanes.length - 1, 0, u.server);
     }
     if (users[0]) lanes.splice(lanes.indexOf(users[0].server), 1), lanes.splice(1, 0, users[0].server);
@@ -120,6 +124,15 @@ export function App() {
                             {ARCHES.map((a) => <option key={a} value={a}>{STORIES[a].title}</option>)}
                         </select>
                     </label>
+                    {arch === "hadron" && (
+                        <label title="The MLS ciphersuite's key agreement. Groups, KeyPackages and stores of one cannot be read by the other, so switching cleans the servers and forgets every session.">
+                            KEM{" "}
+                            <select value={pq ? "1" : "0"} disabled={wiping} onChange={(e) => { localStorage.setItem("pq", e.target.value); setPq(e.target.value === "1"); void wipe(); }}>
+                                <option value="0">X25519</option>
+                                <option value="1">X-Wing (ML-KEM-768 + X25519)</option>
+                            </select>
+                        </label>
+                    )}
                     {fleetMismatch && <span className="warn">fleet is running {fleetArch}: restart it with ARCH={arch}</span>}
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
@@ -141,23 +154,27 @@ export function App() {
             <div className="body">
                 <Resizable className="clients" defaultSize={{ width: "50%", height: "100%" }} minWidth={200} enable={{ right: true }}>
                     {users.map((u, i) => (
-                        <Pane key={u.user} last={i === users.length - 1} className="client" height={heights[i]} onResize={(h) => setHeight(i, h)}>
+                        <Pane key={u.id} last={i === users.length - 1} rows={users.length} className="client" height={heights[i]} onResize={(h) => setHeight(i, h)}>
                             <iframe
-                                ref={(el) => { frames.current[u.user] = el; }}
-                                title={u.user}
-                                src={`http://${location.hostname}:${HOST_PORT(u.port)}/clients/${arch}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&server=${u.server}&peers=${users.filter((o) => o !== u).map((o) => `@${o.user}:${o.server}`).join(",")}`}
+                                ref={(el) => { frames.current[u.id] = el; }}
+                                title={u.id}
+                                src={`http://${location.hostname}:${HOST_PORT(u.port)}/clients/${bundle}/cyclotron.html?arch=${arch}&hs=http://${location.hostname}:${HOST_PORT(u.port)}&user=${u.user}&pane=${u.id}&start=${u.start ?? "in"}&server=${u.server}&peers=${[...new Set(users.filter((o) => o.user !== u.user).map((o) => `@${o.user}:${o.server}`))].join(",")}`}
                             />
                         </Pane>
                     ))}
                 </Resizable>
                 <div className="vizes">
                     {users.map((u, i) => {
-                        const mode = modes[u.user] ?? "dag";
-                        const r = reports[u.user];
+                        const mode = modes[u.id] ?? "dag";
+                        const r = reports[u.id];
+                        const out = r?.status === "logged out";
                         return (
-                            <Pane key={u.user} last={i === users.length - 1} className="viz" height={heights[i]} onResize={(h) => setHeight(i, h)}>
+                            <Pane key={u.id} last={i === users.length - 1} rows={users.length} className="viz" height={heights[i]} onResize={(h) => setHeight(i, h)}>
                                 <div className="bar">
-                                    <strong>{u.user}</strong> @ {u.server}
+                                    <strong>{u.user}</strong>{u.id !== u.user ? " (second device)" : ""} @ {u.server}
+                                    <button type="button" title={out ? `log in a new device of ${u.user}'s` : "log this device out"} onClick={() => frames.current[u.id]?.contentWindow?.postMessage({ cmd: out ? "login" : "logout" }, "*")}>
+                                        {out ? "log in" : "log out"}
+                                    </button>
                                     <button type="button" className={`partition ${partitioned.includes(u.server) ? "on" : ""}`} title={`${partitioned.includes(u.server) ? "reconnect" : "cut off"} ${u.server}'s federation`} onClick={() => togglePartition(u.server)}>
                                         {partitioned.includes(u.server) ? "heal" : "partition"}
                                     </button>
@@ -167,13 +184,13 @@ export function App() {
                                     </span>
                                     <span className="spacer" />
                                     {(["dag", "epochs", "mls", "server"] as VizMode[]).map((m) => (
-                                        <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => setModes((p) => ({ ...p, [u.user]: m }))}>
+                                        <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => setModes((p) => ({ ...p, [u.id]: m }))}>
                                             {m === "dag" ? "room DAG" : m === "epochs" ? "epochs" : m === "mls" ? (arch === "hadron" ? "MLS trees" : "MLS tree") : u.server}
                                         </button>
                                     ))}
                                 </div>
                                 <div className="vizbody">
-                                    <Boundary name={`${u.user} ${mode}`}>
+                                    <Boundary name={`${u.id} ${mode}`}>
                                     {mode === "dag" && <DagViz events={r?.dag?.events ?? []} state={r?.dag?.state} title={`${u.user}'s copy of the room`} />}
                                     {mode === "epochs" && <EpochViz mls={r?.mls} events={r?.dag?.events ?? []} arch={arch} />}
                                     {mode === "mls" && <MlsViz mls={r?.mls} devices={r?.devices} arch={arch} user={u.user} />}
@@ -193,13 +210,13 @@ export function App() {
  * A stacked pane: resizable from its bottom edge, except the last, which fills
  * what is left. Its height is shared, so the client and viz rows stay aligned.
  */
-function Pane({ last, className, height, onResize, children }: { last: boolean; className: string; height?: number; onResize: (h: number) => void; children: React.ReactNode }) {
+function Pane({ last, rows, className, height, onResize, children }: { last: boolean; rows: number; className: string; height?: number; onResize: (h: number) => void; children: React.ReactNode }) {
     if (last) return <section className={`pane ${className} last`}>{children}</section>;
     return (
         <Resizable
             as="section"
             className={`pane ${className}`}
-            size={{ width: "100%", height: height ?? "33%" }}
+            size={{ width: "100%", height: height ?? `${100 / rows}%` }}
             minHeight={60}
             enable={{ bottom: true }}
             onResize={(_e, _dir, el) => onResize(el.offsetHeight)}

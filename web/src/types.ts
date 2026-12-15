@@ -11,6 +11,8 @@ export interface TapEvent {
     path?: string;
     status?: number;
     label: string;
+    /** The body's size on the wire, uncompressed. */
+    bytes?: number;
     quiet?: boolean;
     sync?: boolean;
     arbiter?: boolean;
@@ -41,10 +43,12 @@ export interface Pdu {
 export interface ClientReport {
     type: "cyclotron";
     user: string;
+    /** The pane that sent it, where a user has more than one. */
+    pane?: string;
     server: string;
     status: string;
     roomId?: string;
-    membership?: string; locators?: { id?: string }[];
+    membership?: string;
     members: { userId: string; membership: string }[];
     /** The client's own resolution of the membership, from its DAG. */
     resolved?: { userId: string; membership: string }[];

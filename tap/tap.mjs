@@ -25,7 +25,11 @@ const SINGLE = ARCH === "lepton";
 const hsOf = (n) => (SINGLE ? 1 : n);
 const upstream = (n) => ({ host: process.env[`HS${hsOf(n)}`] ?? `hs${hsOf(n)}`, port: 8008 });
 const USERS = { 1: "alice", 2: "bob", 3: "charlie" };
-const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })), partitioned: [] };
+// A pane is a device: `id` names it, `user` is who it logs in as. Alice has
+// a second one, which starts logged out (hadron: one leaf, two devices).
+const SECOND = { id: "alice2", user: USERS[1], server: `synapse${hsOf(1)}`, port: 8084, start: "out" };
+const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ id: USERS[n], user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })), partitioned: [] };
+if (ARCH === "hadron") INFO.users.splice(1, 0, SECOND);
 // Servers cut off from federation: their traffic gets a 4xx, which Synapse
 // does not back off from (a 5xx would cost ten minutes to heal).
 const partitioned = new Set();
@@ -211,6 +215,7 @@ function readBody(stream) {
 }
 
 async function proxy(req, res, { from, to, hs, federation }) {
+  const pane = from;
   const url = new URL(req.url, "http://x");
   const body = await readBody(req);
   const parsed = json(body);
@@ -223,7 +228,7 @@ async function proxy(req, res, { from, to, hs, federation }) {
     if (m) from = m[1];
   }
   const d = federation ? describeFed(req.method, url, parsed) : describeReq(req.method, url, parsed);
-  const reqEv = { kind: "req", from, to, method: req.method, path: url.pathname + url.search, ...d, headers: pick(req.headers), body: clip(body) };
+  const reqEv = { kind: "req", from, to, method: req.method, path: url.pathname + url.search, ...d, headers: pick(req.headers), body: clip(body), bytes: body.length };
   emit(reqEv);
   if (federation && (partitioned.has(from) || partitioned.has(to))) {
     const rbody = JSON.stringify({ errcode: "M_UNAVAILABLE", error: `cyclotron: ${partitioned.has(to) ? to : from} is partitioned` });
@@ -238,11 +243,12 @@ async function proxy(req, res, { from, to, hs, federation }) {
     const rbody = await readBody(ur);
     const rparsed = json(rbody);
     if (!federation && url.pathname.endsWith("/login") && rparsed?.access_token) {
-      tokens.set(rparsed.access_token, rparsed.user_id.replace(/^@/, "").split(":")[0]);
+      // By the pane that logged in: a user's two devices are two lanes.
+      tokens.set(rparsed.access_token, pane);
       reqEv.from = tokens.get(rparsed.access_token);
     }
     const rd = federation ? describeFedRes(reqEv, ur.statusCode, rparsed) : describeRes(reqEv, ur.statusCode, rparsed);
-    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, arbiter: reqEv.arbiter, ...rd, headers: pick(ur.headers), body: clip(rbody), ms: Date.now() - reqEv.t });
+    emit({ kind: "res", from: to, to: reqEv.from, status: ur.statusCode, path: url.pathname, reqId: reqEv.id, arbiter: reqEv.arbiter, ...rd, headers: pick(ur.headers), body: clip(rbody), bytes: rbody.length, ms: Date.now() - reqEv.t });
     const h = { ...ur.headers };
     delete h["content-length"]; delete h["transfer-encoding"]; delete h["content-encoding"];
     h["content-length"] = rbody.length;
@@ -265,6 +271,11 @@ for (const n of SERVERS) {
   })
     .listen(8080 + n, () => console.log(`client API synapse${n} on :${8080 + n}`));
 }
+// The second device's own origin, onto the same homeserver.
+http.createServer((req, res) => {
+  if (req.url.startsWith("/clients/")) return serveFile(res, path.normalize(path.join(CLIENTS, req.url.slice("/clients/".length).split("?")[0])));
+  proxy(req, res, { from: SECOND.id, to: SECOND.server, hs: upstream(1) });
+}).listen(SECOND.port, () => console.log(`client API for ${SECOND.id} on :${SECOND.port}`));
 
 // Federation: one TLS listener, routed by Host.
 const certDir = process.env.CERT_DIR ?? "/tmp/cyclotron-tls";

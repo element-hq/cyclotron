@@ -40,6 +40,7 @@ services:
       - "8581:8081"   # client API of synapse1 (hs1)
       - "8582:8082"   # synapse2
       - "8583:8083"   # synapse3
+      - "8584:8084"   # synapse1 again, for alice's second device
     networks:
       fleet:
         # Federation: each synapse resolves its peers' server names to the

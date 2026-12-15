@@ -8,6 +8,9 @@ const LANE_W = 170;
 const TOP = 28;
 
 /** A live sequence diagram of the tap's events, one row per hop; clicking a row opens it beside. */
+/** A body's size, short. */
+const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} kB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
 export function SeqDiagram({ events, showQuiet, lanes, partitioned = [], q = "" }: { events: TapEvent[]; showQuiet: boolean; lanes: string[]; partitioned?: string[]; q?: string }) {
     // A filter keeps the hops whose text (line, headers, body, pdus) has
     // `q`, and the other half of each such exchange.
@@ -78,7 +81,7 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [], q = "" 
                             // Centre the label on the arrow unless it would spill
                             // past the arrow's left end; then start it there.
                             const left = Math.min(x1, x2);
-                            const spills = e.label.length * 5.6 > Math.abs(x2 - x1) - 8;
+                            const spills = (e.label.length + (e.bytes ? 8 : 0)) * 5.6 > Math.abs(x2 - x1) - 8;
                             const mid = spills ? left + 4 : (x1 + x2) / 2;
                             const anchor = spills ? "start" : "middle";
                             const cls = `arrow ${e.kind}${e.status && e.status >= 400 ? " err" : ""}${e.arbiter ? " arbiter" : ""}${related.has(e.id) ? " selected" : ""}`;
@@ -91,7 +94,7 @@ export function SeqDiagram({ events, showQuiet, lanes, partitioned = [], q = "" 
                                     ) : (
                                         <line x1={x1} y1={y} x2={x2 - dir * 6} y2={y} markerEnd="url(#head)" />
                                     )}
-                                    <text x={mid} y={y - 3} textAnchor={anchor} className="label">{hl(e.label, q, "tspan")}</text>
+                                    <text x={mid} y={y - 3} textAnchor={anchor} className="label">{hl(e.label, q, "tspan")}{e.bytes ? <tspan className="bytes"> {size(e.bytes)}</tspan> : null}</text>
                                 </g>
                             );
                         })}

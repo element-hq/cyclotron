@@ -108,3 +108,5 @@ input.filter { background: #262a34; color: var(--fg); border: 1px solid var(--li
 .serverwrap table { margin: 0 8px; border-collapse: collapse; }
 .serverwrap td { padding: 1px 8px 1px 0; }
 .serverwrap td:last-child { color: var(--dim); text-align: right; }
+.arrow .label .bytes { fill: var(--dim); font-size: 9px; }
+.viz .bar button, .viz .bar strong { white-space: nowrap; flex: none; }

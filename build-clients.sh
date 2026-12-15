@@ -26,6 +26,8 @@ for arch in "$@"; do
     photon) dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon"]'; script=./build-wasm-bindings-photon.sh ;;
     boson)  dir=$FERMION_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion"]'; script=./build-wasm-bindings-photon.sh ;;
     hadron) dir=$HADRON_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion", "experimental-hadron", "experimental-axion"]'; script=./build-wasm-bindings-photon.sh ;;
+    # Hadron on the X-Wing ciphersuite: a build of its own (the suite is fixed when the SDK is compiled).
+    hadron-pq) dir=$HADRON_AURORA; feats='["js", "indexeddb", "experimental-photon", "experimental-fermion", "experimental-hadron", "experimental-axion", "experimental-hadron-pq"]'; script=./build-wasm-bindings-photon.sh ;;
     lepton) dir=$LEPTON_AURORA; feats='["js", "indexeddb", "experimental-lepton"]'; script=./build-wasm-bindings-lepton.sh ;;
     *) echo "unknown world $arch" >&2; exit 1 ;;
   esac
