@@ -100,6 +100,7 @@ input.filter { background: #262a34; color: var(--fg); border: 1px solid var(--li
 .tnode.parent circle { fill: var(--ok); stroke: var(--ok); }
 .tnode.blank circle { stroke-dasharray: 2 2; }
 .tnode .dim { opacity: .6; }
+.mlswrap.pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
 .trees { display: flex; align-items: flex-end; gap: 16px; overflow-x: auto; }
 .trees figure { margin: 0; border-left: 1px dashed var(--line); }
 .tip { position: absolute; right: 6px; top: 6px; max-width: 60%; max-height: 80%; overflow: auto; background: #0c0d11; border: 1px solid var(--line); border-radius: 4px; padding: 6px; font-size: 10px; margin: 0; white-space: pre-wrap; pointer-events: none; z-index: 2; }

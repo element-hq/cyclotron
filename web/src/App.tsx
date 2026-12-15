@@ -15,6 +15,9 @@ type User = { user: string; server: string; port: number };
 const HOST_PORT = (port: number) => port + 500;
 const ARCHES: Arch[] = ["hadron", "boson", "photon", "lepton"];
 
+/** A member's short name. Hadron names members in the DAG by key (@key:key.invalid), not by user id. */
+const name = (userId: string) => (userId.endsWith(":key.invalid") ? `${userId.slice(1, 7)}…` : userId.slice(1).split(":")[0]);
+
 type VizMode = "dag" | "epochs" | "mls" | "server";
 
 export function App() {
@@ -160,7 +163,7 @@ export function App() {
                                     </button>
                                     <span className="status" title="status · membership as the SDK sees it · the joined members this client's own state resolution of its DAG yields">
                                         {r?.status ?? "booting"}{r?.membership ? ` · ${r.membership}` : ""}
-                                        {r?.resolved?.length ? ` · resolved members: ${r.resolved.filter((m) => m.membership === "Join").map((m) => m.userId.slice(1).split(":")[0]).join(", ")}` : ""}
+                                        {r?.resolved?.length ? ` · resolved members: ${r.resolved.filter((m) => m.membership === "Join").map((m) => name(m.userId)).join(", ")}` : ""}
                                     </span>
                                     <span className="spacer" />
                                     {(["dag", "epochs", "mls", "server"] as VizMode[]).map((m) => (

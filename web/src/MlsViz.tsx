@@ -59,8 +59,8 @@ function epochLine(mls: MlsExport) {
 /** A group as one client holds it: the current epoch's tree, then the tree of each fork it also holds. */
 function Group({ title, mls, label }: { title: string; mls: MlsExport; label: (l: Leaf) => [string, string?] }) {
     return (
-        <>
-            <div className="caption"><strong>{title}</strong> · {epochLine(mls)}</div>
+        <section>
+            <div className="caption"><strong>{title}</strong><br />{epochLine(mls)}</div>
             <div className="trees">
                 <Tree leaves={mls.leaves} label={label} />
                 {(mls.forks ?? []).map((f) => (
@@ -70,7 +70,7 @@ function Group({ title, mls, label }: { title: string; mls: MlsExport; label: (l
                     </figure>
                 ))}
             </div>
-        </>
+        </section>
     );
 }
 
@@ -84,7 +84,7 @@ export function MlsViz({ mls, devices, arch, user }: { mls?: MlsExport; devices?
     if (!mls && !devices) return <div className="empty">no MLS group yet</div>;
     const hadron = arch === "hadron";
     return (
-        <div className="mlswrap">
+        <div className={`mlswrap ${hadron ? "pair" : ""}`}>
             {hadron && (devices
                 ? <Group title={`${user}'s devices (DMLS, a leaf per device)`} mls={devices} label={(l) => [l.device.slice(0, 10)]} />
                 : <div className="caption">no device group yet</div>)}

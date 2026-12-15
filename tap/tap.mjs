@@ -68,6 +68,14 @@ function describeReq(method, url, body) {
   let m;
   if (method === "OPTIONS") return { label: "CORS preflight", quiet: true };
   if ((m = p.match(/\/sendToDevice\/([^/]+)\//))) {
+    // One copy for a recipient list the server keeps (named by `base`),
+    // with whoever this send adds to or drops from it.
+    if (body?.recipients) {
+      const r = body.recipients;
+      const who = (l) => l.map(([u, d]) => (d === "*" ? u : `${u}/${d}`)).join(", ");
+      const parts = [r.base ? `list ${sid(r.base)}` : "a new list", r.add?.length ? `+ ${who(r.add)}` : "", r.remove?.length ? `- ${who(r.remove)}` : ""].filter(Boolean);
+      return { label: `sendToDevice ${short(m[1])} (one copy) → ${parts.join(" ")}`, detail: { recipients: r } };
+    }
     const msgs = body?.messages ?? {};
     const users = Object.keys(msgs);
     const devices = users.reduce((n, u) => n + Object.keys(msgs[u]).length, 0);
