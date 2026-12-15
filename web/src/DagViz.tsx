@@ -9,7 +9,8 @@ const GX = 14;
 const GY = 26;
 
 const short = (t: string) => t.replace(/^org\.matrix\.experimental\./, "").replace(/^m\.room\./, "");
-const who = (s: string) => (s ?? "").replace(/^@/, "").split(":")[0];
+/** A user's short name; a member key (`@<key>:key.invalid`) is the first six characters of the key. */
+const bare = (s: string) => ((s ?? "").endsWith(":key.invalid") ? `${s.slice(1, 7)}…` : (s ?? "").replace(/^@/, "").split(":")[0]);
 const prev = (e: Pdu) => e.prev_events ?? [];
 const prevState = (e: Pdu) => e.prev_state_events ?? [];
 /** A cubic spline from the bottom of node a to the top of node b, both w by h. */
@@ -35,6 +36,15 @@ export function DagViz({ events, state, title }: { events: Pdu[]; state?: [strin
     const [pinnedId, setPinnedId] = useState<string>();
     const [hoverId, setHoverId] = useState<string>();
     const selectedId = pinnedId ?? hoverId;
+    // Members named by key are shown by the address their member event gives (its first locator).
+    const who = useMemo(() => {
+        const names = new Map<string, string>();
+        for (const e of events) {
+            const id = e.content?.locators?.[0]?.id;
+            if (e.type === "m.room.member" && e.state_key && typeof id === "string") names.set(e.state_key, bare(id));
+        }
+        return (s: string) => names.get(s) ?? bare(s);
+    }, [events]);
     const layout = useMemo(() => {
         const byId = new Map(events.map((e) => [e.event_id, e]));
         const depth = new Map<string, number>();

@@ -34,7 +34,7 @@ export interface Pdu {
     prev_state_events?: string[];
     auth_events?: string[];
     depth?: number;
-    content?: { membership?: string; epoch?: number; base?: string; resolves?: string[] };
+    content?: { membership?: string; locators?: { id?: string }[]; epoch?: number; base?: string; resolves?: string[] };
 }
 
 /** What a client pane reports about itself (posted from its iframe). */
@@ -44,7 +44,7 @@ export interface ClientReport {
     server: string;
     status: string;
     roomId?: string;
-    membership?: string;
+    membership?: string; locators?: { id?: string }[];
     members: { userId: string; membership: string }[];
     /** The client's own resolution of the membership, from its DAG. */
     resolved?: { userId: string; membership: string }[];
