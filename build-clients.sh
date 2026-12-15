@@ -33,6 +33,8 @@ for arch in "$@"; do
   esac
   echo "== $arch: $dir"
   (
+    # libcrux's getrandom 0.3 picks its browser backend by a cfg.
+    [ "$arch" = hadron-pq ] && export RUSTFLAGS='--cfg getrandom_backend="wasm_js"'
     cd "$dir"
     sed -i.bak "s/^  features: .*/  features: $feats/" ubrn.config.yaml && rm -f ubrn.config.yaml.bak
     # The generated bindings are cached per world, so a page-only change

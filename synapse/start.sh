@@ -12,6 +12,10 @@ while true; do
       printf 'experimental_features:\n  msc4242_enabled: true\n  msc3575_enabled: true\n' >> /data/homeserver.yaml
     else
       printf 'experimental_features:\n  photon_shared_to_device_enabled: true\n  fermion_arbiter_enabled: true\n' >> /data/homeserver.yaml
+      # Axion (mailboxes in place of to-device): off unless the playground
+      # asked for it (the tap's /wipe?axion=1). A client uses it wherever
+      # its server offers it.
+      if [ -f /ctl/axion ]; then printf '  axion_enabled: true\n' >> /data/homeserver.yaml; fi
     fi
   fi
   python -m synapse.app.homeserver -c /data/homeserver.yaml --generate-keys

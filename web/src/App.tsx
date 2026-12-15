@@ -27,6 +27,8 @@ export function App() {
     // Hadron's MLS ciphersuite: fixed when the SDK is compiled, so each has its own client bundle.
     const [pq, setPq] = useState(localStorage.getItem("pq") === "1");
     const bundle = arch === "hadron" && pq ? "hadron-pq" : arch;
+    // Whether the homeservers offer axion (mailboxes); a client uses it wherever they do.
+    const [axion, setAxion] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [events, setEvents] = useState<TapEvent[]>([]);
     const [reports, setReports] = useState<Record<string, ClientReport>>({});
@@ -48,13 +50,14 @@ export function App() {
         const es = new EventSource("/events");
         let boot: number | undefined;
         es.onmessage = (m) => {
-            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[]; partitioned?: string[]; boot?: number };
+            const ev = JSON.parse(m.data) as TapEvent & { arch?: string; users?: User[]; partitioned?: string[]; boot?: number; axion?: boolean };
             if (ev.kind === "hello") {
                 // A restarted tap numbers its hops from 0 again: ours would
                 // collide with them.
                 if (boot !== undefined && ev.boot !== boot) setEvents([]);
                 boot = ev.boot;
                 setFleetArch(ev.arch);
+                setAxion(!!ev.axion);
                 setUsers(ev.users ?? []);
                 setPartitioned(ev.partitioned ?? []);
                 return;
@@ -108,9 +111,9 @@ export function App() {
     const forget = () => { for (const f of Object.values(frames.current)) f?.contentWindow?.postMessage({ cmd: "forget" }, "*"); };
     const [wiping, setWiping] = useState(false);
     // Fresh homeservers, then fresh panes: the old sessions are gone.
-    const wipe = async () => {
+    const wipe = async (query = "") => {
         setWiping(true);
-        try { await fetch("/wipe", { method: "POST" }); setEvents([]); forget(); } finally { setWiping(false); }
+        try { await fetch(`/wipe${query}`, { method: "POST" }); setEvents([]); forget(); } finally { setWiping(false); }
     };
 
     return (
@@ -133,13 +136,18 @@ export function App() {
                             </select>
                         </label>
                     )}
+                    {arch === "hadron" && (
+                        <label title="Axion: members are reached by mailboxes the homeserver cannot link to a user, in place of to-device. Switching cleans the servers and forgets every session.">
+                            <input type="checkbox" checked={axion} disabled={wiping} onChange={(e) => { setAxion(e.target.checked); void wipe(`?axion=${e.target.checked ? 1 : 0}`); }} /> axion
+                        </label>
+                    )}
                     {fleetMismatch && <span className="warn">fleet is running {fleetArch}: restart it with ARCH={arch}</span>}
                     <button type="button" onClick={() => setIntro((v) => !v)}>{intro ? "hide" : "show"} story</button>
                     <label><input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} /> show polls</label>
                     <button type="button" onClick={reset}>clear diagram</button>
                     <input className="filter" type="search" placeholder="filter hops…" title="Show only the hops whose request or response contains this; matches are highlighted" value={q} onChange={(e) => setQ(e.target.value)} />
                     <button type="button" title="Drop the panes' stored sessions (after wiping the fleet with docker compose down -v)" onClick={forget}>forget sessions</button>
-                    <button type="button" disabled={wiping} title="Fresh homeservers (empty databases, users re-registered), then forget the panes' sessions" onClick={wipe}>{wiping ? "wiping…" : "clean servers"}</button>
+                    <button type="button" disabled={wiping} title="Fresh homeservers (empty databases, users re-registered), then forget the panes' sessions" onClick={() => void wipe()}>{wiping ? "wiping…" : "clean servers"}</button>
                 </div>
                 {intro && (
                     <section className="story">

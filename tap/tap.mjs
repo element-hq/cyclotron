@@ -30,6 +30,7 @@ const USERS = { 1: "alice", 2: "bob", 3: "charlie" };
 const SECOND = { id: "alice2", user: USERS[1], server: `synapse${hsOf(1)}`, port: 8084, start: "out" };
 const INFO = { arch: ARCH, users: SERVERS.map((n) => ({ id: USERS[n], user: USERS[n], server: `synapse${hsOf(n)}`, port: 8080 + n })), partitioned: [] };
 if (ARCH === "hadron") INFO.users.splice(1, 0, SECOND);
+INFO.axion = fs.existsSync("/ctl/axion");
 // Servers cut off from federation: their traffic gets a 4xx, which Synapse
 // does not back off from (a 5xx would cost ten minutes to heal).
 const partitioned = new Set();
@@ -314,6 +315,11 @@ http.createServer((req, res) => {
   }
   if (url.pathname === "/reset" && req.method === "POST") { buffer.length = 0; seq = 0; res.writeHead(204); return res.end(); }
   if (url.pathname === "/wipe" && req.method === "POST") {
+    // ?axion=1|0: the fresh servers come up with axion on or off (start.sh).
+    if (url.searchParams.has("axion")) {
+      if (url.searchParams.get("axion") === "1") fs.writeFileSync("/ctl/axion", ""); else fs.rmSync("/ctl/axion", { force: true });
+      INFO.axion = fs.existsSync("/ctl/axion");
+    }
     // Fresh homeservers: start.sh empties /data when it sees the flag; the
     // users are registered again once each synapse is back.
     buffer.length = 0; seq = 0;
