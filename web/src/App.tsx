@@ -13,7 +13,7 @@ import type { Arch, ClientReport, TapEvent } from "./types";
 /** A pane: one device. `id` names it; `user` is who it logs in as. */
 type User = { id: string; user: string; server: string; port: number; start?: string };
 /** Host-side ports of the tap's client listeners (compose publishes 808n as 858n). */
-const HOST_PORT = (port: number) => port + 500;
+const HOST_PORT = (port: number) => port + (Number(location.port) || 8580) - 8080;
 const ARCHES: Arch[] = ["hadron", "boson", "photon", "lepton"];
 
 /** A member's short name. Hadron names members in the DAG by key (@key:key.invalid), not by user id. */

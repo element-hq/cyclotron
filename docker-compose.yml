@@ -36,11 +36,11 @@ services:
     environment: { ARCH: "${ARCH:-hadron}" }
     volumes: ["ctl:/ctl"]   # wipe flags for the synapses' start.sh
     ports:
-      - "8580:8080"   # playground + event stream
-      - "8581:8081"   # client API of synapse1 (hs1)
-      - "8582:8082"   # synapse2
-      - "8583:8083"   # synapse3
-      - "8584:8084"   # synapse1 again, for alice's second device
+      - "${PORT_BASE:-85}80:8080"   # playground + event stream
+      - "${PORT_BASE:-85}81:8081"   # client API of synapse1 (hs1)
+      - "${PORT_BASE:-85}82:8082"   # synapse2
+      - "${PORT_BASE:-85}83:8083"   # synapse3
+      - "${PORT_BASE:-85}84:8084"   # synapse1 again, for alice's second device
     networks:
       fleet:
         # Federation: each synapse resolves its peers' server names to the
