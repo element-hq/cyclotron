@@ -15,10 +15,40 @@ export function hl(text: string, q?: string, tag = "mark"): ReactNode[] {
     return out;
 }
 
+/** Indents JSON as `JSON.stringify(_, null, 2)` would, without parsing it: for a body cut short. */
+export function indent(text: string): string {
+    const cut = text.match(/\n… \(\d+ more bytes\)$/)?.[0] ?? "";
+    const src = cut ? text.slice(0, -cut.length) : text;
+    let out = "";
+    let depth = 0;
+    let inString = false;
+    const nl = () => "\n" + "  ".repeat(depth);
+    for (let i = 0; i < src.length; i++) {
+        const c = src[i];
+        if (inString) {
+            out += c;
+            if (c === "\\") out += src[++i] ?? "";
+            else if (c === '"') inString = false;
+        } else if (c === '"') { inString = true; out += c; }
+        else if (c === "{" || c === "[") {
+            const close = c === "{" ? "}" : "]";
+            if (src[i + 1] === close) { out += c + close; i++; } else { depth++; out += c + nl(); }
+        } else if (c === "}" || c === "]") { depth = Math.max(0, depth - 1); out += nl() + c; }
+        else if (c === ",") out += c + nl();
+        else if (c === ":") out += ": ";
+        else if (!/\s/.test(c)) out += c;
+    }
+    return out + cut;
+}
+
 /** Pretty-prints and colours JSON (keys, strings, numbers, literals); other text is shown as is. */
 export function Json({ text, q }: { text: string; q?: string }) {
     let pretty = text;
-    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch { return <pre className="json">{hl(text, q)}</pre>; }
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {
+        // The tap cuts long bodies short, which no parser takes.
+        if (!/^\s*[{[]/.test(text)) return <pre className="json">{hl(text, q)}</pre>;
+        pretty = indent(text);
+    }
     const out: ReactNode[] = [];
     const re = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|\b(true|false|null)\b/g;
     let last = 0;
