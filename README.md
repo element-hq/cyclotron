@@ -19,6 +19,21 @@ group (a leaf per device) above the room's group as that user holds it (a
 leaf per user), each with the trees of any forks held. Boson, photon and
 lepton are there for comparison.
 
+In the hadron world the page also has:
+
+- **A key agreement selector**: X25519 (the classical MLS ciphersuite) or
+  X-Wing (ML-KEM-768 with X25519, post-quantum). The suite is fixed when the
+  SDK is compiled, so each is a client bundle of its own (`hadron` and
+  `hadron-pq`); switching reloads the panes and wipes the servers, since a
+  room is of one suite. The sequence diagram shows the size of every body,
+  which is where the two differ.
+- **A second device for alice**, which starts logged out: log it in to watch
+  it join her device group and share her one leaf in the room.
+- **Log in and out per pane**, and a **partition** button per server, which
+  cuts that server off from federation until healed.
+- **An axion checkbox** (off by default): the servers offer mailboxes, and
+  room traffic goes to those in place of to-device messages.
+
 Three users (alice, bob, charlie) on three homeservers (synapse1..3) share a
 room. Alice starts it and invites the others; anyone can kick. As you click,
 the page shows a live sequence diagram of every HTTP exchange between the six
@@ -54,7 +69,8 @@ ARCH=photon SYNAPSE_TAG=boson docker compose up  # same Synapse image
 ARCH=lepton SYNAPSE_TAG=lepton docker compose up
 ```
 
-Open http://localhost:8580 and pick the same world in the dropdown. Alice's
+Open http://localhost:8580 and pick the same world in the dropdown (and, for
+hadron, X25519 or X-Wing). Alice's
 "new room" starts a run; the other panes follow whatever room alice's pane
 shows. Switching worlds needs the fleet restarted with that `ARCH`;
 `docker compose down -v` wipes the servers.
@@ -81,35 +97,38 @@ Caveats:
 | `synapse/` | homeserver config template and start script; images are `ghcr.io/element-hq/synapse-private:{boson,lepton}` from the `matthew/boson/3-arbiter-server` and `matthew/lepton/1-sss-raw` branches of element-hq/synapse-private |
 | `tap/tap.mjs` | the proxy: client API on :8581..:8583 (host side), federation TLS on :8448 (each synapse resolves its peers to the tap), the playground and its event stream on :8580 |
 | `web/` | the React playground: panes, sequence diagram, DAG and MLS views, the stories |
-| `clients/<arch>/` | aurora's `cyclotron.html` client page built per world by `./build-clients.sh` (tens of MB of wasm each, so not committed; baked into the `ghcr.io/element-hq/cyclotron` image) |
+| `clients/<arch>/` | aurora's `cyclotron.html` client page built per world by `./build-clients.sh`: `hadron`, `hadron-pq` (X-Wing), `boson`, `photon`, `lepton` (tens of MB of wasm each, so not committed; baked into the `ghcr.io/element-hq/cyclotron` image) |
 | `docs/` | screenshots |
 
 The client pages come from aurora (`src/cyclotron/client.tsx` on the
-`matthew/boson-3-cyclotron` and `matthew/lepton-3-cyclotron` branches): one
+`matthew/tachyon-cyclotron`, `matthew/boson-3-cyclotron` and
+`matthew/lepton-3-cyclotron` branches): one
 SDK client per iframe, aurora's room view, and a postMessage report of the
 room's members, DAG export and MLS export every second. The SDK exposes
-`photonExportRoom`, `photonExportMls` and `leptonExportRoom` for this.
+`photonExportRoom`, `photonExportMls`, `photonDeviceGroup` and
+`leptonExportRoom` for this.
 
 ## Building from source
 
-Everything is in private element-hq repos (read access to each is enough),
-except ruma, which is upstream with a one-line change. Boson, the preferred
-world, needs only the rows in bold:
+Everything is in private element-hq repos for now (read access to each is
+enough), except ruma, which is upstream with a one-line change. Hadron, the
+preferred world, needs only the rows in bold:
 
 | What | Repo | Branch |
 |---|---|---|
-| **tap and playground** | cyclotron | `main` |
-| **Synapse (boson, photon)** | synapse-private | `matthew/boson/3-arbiter-server` |
-| Synapse (hadron) | synapse-private | the hadron branch, tagged `ghcr.io/element-hq/synapse-private:hadron` (not published yet: build or tag it locally) |
-| client page (hadron) | aurora-priv | `matthew/hadron-cyclotron` |
-| SDK (hadron) | matrix-rust-sdk-private | `matthew/hadron/cyclotron-export` plus the build shim |
+| **tap and playground** | cyclotron | `matthew/tachyon` |
+| **SDK (hadron)** | matrix-rust-sdk-tachyon | `matthew/tachyon`, plus the browser build shim (below) |
+| **client page (hadron)** | aurora-priv | `matthew/tachyon-cyclotron` |
+| **Synapse (hadron)** | synapse-private | the tip of the `matthew/pub/*` stack, tagged `ghcr.io/element-hq/synapse-private:hadron` (not published: build it locally) |
+| **OpenMLS** | openmls-dmls | a git dependency of the SDK over ssh, fetched by cargo |
+| **ruma (hadron)** | [ruma/ruma](https://github.com/ruma/ruma) | 0.18.0 (`cc0bdeae8`) with `uniffi` lowered from 0.32.0 to 0.31 |
+| Synapse (boson, photon) | synapse-private | `matthew/boson/3-arbiter-server` |
+| client page (boson, photon) | aurora-priv | `matthew/boson-3-cyclotron` |
+| SDK (boson, photon) | matrix-rust-sdk-private | `matthew/boson-wasm-cyclotron` |
 | Synapse (lepton) | synapse-private | `matthew/lepton/1-sss-raw` |
-| **client page (boson, photon)** | aurora-priv | `matthew/boson-3-cyclotron` |
 | client page (lepton) | aurora-priv | `matthew/lepton-3-cyclotron` |
-| **SDK (boson, photon)** | matrix-rust-sdk-private | `matthew/boson-wasm-cyclotron` |
 | SDK (lepton) | matrix-rust-sdk-private | `matthew/lepton-wasm` |
-| **OpenMLS (boson)** | openmls-dmls | `dmls-wasm-with-history`, a git dependency of the SDK over ssh, fetched by cargo |
-| **ruma** | [ruma/ruma](https://github.com/ruma/ruma) | `f5e5e1c88` with `uniffi` lowered from 0.32.0 to 0.31 |
+| ruma (boson, photon, lepton) | [ruma/ruma](https://github.com/ruma/ruma) | `f5e5e1c88` with the same change, at `rust_modules/ruma-uniffi-0.31` |
 
 Needs: docker, node 22 with yarn, rust with the `wasm32-unknown-unknown`
 target, `cargo install wasm-bindgen-cli` (the version in the SDK's
@@ -119,24 +138,39 @@ target, `cargo install wasm-bindgen-cli` (the version in the SDK's
 ### Clients
 
 Each aurora checkout wants its SDK at `rust_modules/matrix-rust-sdk` and the
-SDK wants ruma beside itself at `rust_modules/ruma-uniffi-0.31`. Boson (and
-photon, from the same checkout) is all you need; lepton is optional and
-needs a second checkout, set up the same way with the lepton branches.
+SDK wants ruma beside itself. For hadron:
 
 ```sh
 gh=git@github.com:element-hq
-git clone -b matthew/boson-3-cyclotron $gh/aurora-priv.git aurora-boson
-cd aurora-boson
-git clone -b matthew/boson-wasm-cyclotron $gh/matrix-rust-sdk-private.git rust_modules/matrix-rust-sdk
-git clone https://github.com/ruma/ruma rust_modules/ruma-uniffi-0.31
-git -C rust_modules/ruma-uniffi-0.31 checkout f5e5e1c88
-sed -i.bak 's/^uniffi = { version = "0.32.0"/uniffi = { version = "0.31"/' rust_modules/ruma-uniffi-0.31/Cargo.toml
+git clone -b matthew/tachyon-cyclotron $gh/aurora-priv.git aurora-hadron
+cd aurora-hadron
+git clone -b matthew/tachyon $gh/matrix-rust-sdk-tachyon.git rust_modules/matrix-rust-sdk
+git clone https://github.com/ruma/ruma rust_modules/ruma-0.18-uniffi-0.31
+git -C rust_modules/ruma-0.18-uniffi-0.31 checkout cc0bdeae8
+sed -i.bak 's/^uniffi = { version = "0.32.0"/uniffi = { version = "0.31"/' rust_modules/ruma-0.18-uniffi-0.31/Cargo.toml
 yarn install
 cd ..
 
-# from this repo (add photon for that world; LEPTON_AURORA likewise for lepton)
-FERMION_AURORA=$PWD/../aurora-boson ./build-clients.sh boson
+# from this repo: both key agreements (a wasm build each)
+HADRON_AURORA=$PWD/../aurora-hadron ./build-clients.sh hadron hadron-pq
 ```
+
+The SDK needs a **browser build shim** on top of `matthew/tachyon` before it
+builds for the browser: `uniffi` 0.31 (what aurora's binding generator
+reads) with a lock file to match, ruma taken from the checkout beside it,
+and the folder transport left out. It is one commit, "Build shim for
+aurora's browser bindings (not for merging)", not yet on the tachyon repo;
+without it the build stops at "extracting metadata for
+`_UNIFFI_META_...`".
+
+The X-Wing bundle is built with the SDK feature `experimental-hadron-pq` and
+`--cfg getrandom_backend="wasm_js"` (libcrux's `getrandom` 0.3 picks its
+browser backend by that cfg); `build-clients.sh` sets both.
+
+Boson and photon share a second checkout, lepton needs a third, set up the
+same way with their branches and `rust_modules/ruma-uniffi-0.31`:
+`FERMION_AURORA=... ./build-clients.sh boson photon`,
+`LEPTON_AURORA=... ./build-clients.sh lepton`.
 
 `build-clients.sh` sets each world's cargo features, runs aurora's
 `build-wasm-bindings-{photon,lepton}.sh` (which scaffolds `bindings/wasm` in
@@ -148,10 +182,10 @@ page into `clients/<arch>/`.
 In a synapse-private checkout of the branch, tagged as compose expects:
 
 ```sh
-docker build -t ghcr.io/element-hq/synapse-private:boson -f docker/Dockerfile .
+docker build -t ghcr.io/element-hq/synapse-private:hadron -f docker/Dockerfile .
 ```
 
-(Only if you want lepton: `:lepton` from the lepton branch.)
+(Likewise `:boson` and `:lepton` from their branches, for those worlds.)
 
 ### Run
 

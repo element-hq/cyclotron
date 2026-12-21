@@ -17,8 +17,9 @@ set -euo pipefail
 OUT="$(cd "$(dirname "$0")" && pwd)/clients"
 # An aurora worktree of its own: the shared boson checkout gets rebuilt by the smoke rig.
 FERMION_AURORA="${FERMION_AURORA:-$HOME/workspace-fermion/aurora-cyclotron}"
-# Hadron: its own aurora worktree (aurora-priv matthew/hadron-cyclotron).
-HADRON_AURORA="${HADRON_AURORA:-$HOME/workspace-hadron/aurora-cyclotron}"
+# Hadron: its own aurora worktree (matthew/tachyon-cyclotron), whose SDK is
+# matrix-rust-sdk-tachyon at matthew/tachyon.
+HADRON_AURORA="${HADRON_AURORA:-$HOME/workspace-hadron/aurora-cyclotron-tachyon}"
 LEPTON_AURORA="${LEPTON_AURORA:-$HOME/workspace-lepton/aurora-priv}"
 
 for arch in "$@"; do
