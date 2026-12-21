@@ -95,13 +95,12 @@ export function App() {
     (window as unknown as { cyclotron: unknown }).cyclotron = { reports, events };
 
     const story = STORIES[arch];
-    // Lifelines: each client next to its server; servers between the clients.
+    // Lifelines: a server's clients, then the server.
     const lanes: string[] = [];
-    for (const u of users) {
+    users.forEach((u, i) => {
         lanes.push(u.id);
-        if (!lanes.includes(u.server)) lanes.splice(lanes.length - 1, 0, u.server);
-    }
-    if (users[0]) lanes.splice(lanes.indexOf(users[0].server), 1), lanes.splice(1, 0, users[0].server);
+        if (users[i + 1]?.server !== u.server && !lanes.includes(u.server)) lanes.push(u.server);
+    });
     const fleetMismatch = fleetArch && fleetArch !== arch;
     // Clears the diagram; a fresh room comes from alice's "new room".
     const reset = async () => {
