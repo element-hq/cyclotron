@@ -4,7 +4,7 @@ import { Json } from "./Json";
 import { Arrowheads, spline } from "./DagViz";
 import type { Arch, MlsExport, Pdu } from "./types";
 
-const W = 150;
+const W = 190;
 const H = 34;
 const GX = 16;
 const GY = 30;
@@ -39,6 +39,15 @@ interface EpochNode {
 export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]; arch: Arch }) {
     const [pinned, setPinned] = useState<string>();
     const [hover, setHover] = useState<string>();
+    // A committer named by member key is shown by the address their member event gives (its first locator).
+    const who = useMemo(() => {
+        const names = new Map<string, string>();
+        for (const ev of events) {
+            const id = ev.content?.locators?.[0]?.id;
+            if (ev.type === "m.room.member" && ev.state_key && typeof id === "string") names.set(ev.state_key, id);
+        }
+        return (s: string) => names.get(s) ?? s;
+    }, [events]);
     const nodes = useMemo(() => {
         if (!mls) return [];
         const e = mls.epochs;
@@ -174,7 +183,7 @@ export function EpochViz({ mls, events, arch }: { mls?: MlsExport; events: Pdu[]
                                 >
                                     <rect width={W} height={H} rx={5} />
                                     <text x={6} y={13} className="t">{n.id.startsWith("after ") ? n.id : n.id.slice(0, 8)}{n.number !== undefined ? ` · epoch ${n.number}` : ""}</text>
-                                    <text x={6} y={26} className="s">{n.status}{n.author ? ` · by ${n.author.replace(/^@/, "").split(":")[0]}` : ""}</text>
+                                    <text x={6} y={26} className="s">{n.status}{n.author ? ` · by ${who(n.author)}` : ""}</text>
                                 </g>
                             );
                         })}
