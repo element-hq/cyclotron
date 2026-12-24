@@ -121,7 +121,7 @@ Everything hadron needs is public:
 | OpenMLS | [openmls-dmls](https://github.com/element-hq/openmls-dmls) | a git dependency of the SDK, fetched by cargo |
 | ruma | [ruma/ruma](https://github.com/ruma/ruma) | 0.18.0 (`cc0bdeae8`) with `uniffi` lowered from 0.32.0 to 0.31 |
 
-Needs: docker, node 22 with yarn, rust with the `wasm32-unknown-unknown`
+Needs: docker, node 22 with pnpm, rust with the `wasm32-unknown-unknown`
 target, `cargo install wasm-bindgen-cli` (the version in the SDK's
 `Cargo.lock`, 0.2.128), a clang that can target wasm32, and optionally
 `wasm-opt`.
@@ -138,7 +138,7 @@ git clone -b matthew/tachyon-wasm https://github.com/element-hq/matrix-rust-sdk-
 git clone https://github.com/ruma/ruma rust_modules/ruma-0.18-uniffi-0.31
 git -C rust_modules/ruma-0.18-uniffi-0.31 checkout cc0bdeae8
 sed -i.bak 's/^uniffi = { version = "0.32.0"/uniffi = { version = "0.31"/' rust_modules/ruma-0.18-uniffi-0.31/Cargo.toml
-yarn install
+pnpm install
 cd -
 
 # from this repo: both key agreements (a wasm build each)

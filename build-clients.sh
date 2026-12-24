@@ -48,7 +48,7 @@ for arch in "$@"; do
       rm -rf "$cache" && mkdir -p "$cache" && cp -R src/generated "$cache/generated" && cp src/index.web.ts "$cache/index.web.ts"
     fi
     rm -rf "$OUT/$arch"
-    npx vite build --outDir "$OUT/$arch" --base "/clients/$arch/" --emptyOutDir
+    pnpm exec vite build --outDir "$OUT/$arch" --base "/clients/$arch/" --emptyOutDir
   )
 done
 echo "== done: $(du -sh "$OUT"/* | tr '\n' ' ')"
