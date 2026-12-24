@@ -1,18 +1,17 @@
 # Cyclotron: three homeservers (synapse1..3) federating through the tap, which
 # logs every HTTP exchange for the sequence diagram, plus the playground UI.
 #
-#   docker compose up                       # the world in .env (hadron by default)
-#   ARCH=boson SYNAPSE_TAG=boson docker compose up
-#   ARCH=photon SYNAPSE_TAG=boson docker compose up
-#   ARCH=lepton SYNAPSE_TAG=lepton docker compose up
+#   docker compose up                       # the world in .env (hadron)
 #
-# Images come from ghcr.io/element-hq (private: `docker login ghcr.io` with a
-# token that can read packages). To build everything locally instead:
+# The images are public on ghcr.io/element-hq. To build the playground
+# locally instead:
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# The other worlds (ARCH=boson|photon|lepton) need a Synapse image and client
+# bundles of their own, which are not published: see the README.
 #
 # Browser: http://localhost:8580
 x-synapse: &synapse
-  image: "ghcr.io/element-hq/synapse-private:${SYNAPSE_TAG:-hadron}"
+  image: "ghcr.io/element-hq/synapse/tachyon:${SYNAPSE_TAG:-latest}"
   volumes: ["./synapse:/cfg:ro"]
   entrypoint: ["/bin/sh", "/cfg/start.sh"]
   networks: [fleet]

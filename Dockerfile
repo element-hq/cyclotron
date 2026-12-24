@@ -7,7 +7,7 @@ COPY web .
 RUN npm run build
 
 FROM node:22-bookworm-slim
-# Links the ghcr package to the repo, so its collaborators can pull it.
+# Links the ghcr package to the repo.
 LABEL org.opencontainers.image.source="https://github.com/element-hq/cyclotron"
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
